@@ -75,10 +75,10 @@ function button(text,fn,cls){const b=el("button",text,cls);b.onclick=()=>{b.disa
 function link(text,href){const a=el("a",text,"btn");a.href=href;a.target="_blank";a.rel="noopener";return a}
 function card(o){
 const c=el("div",null,"card"),d=o.d;
-c.append(el("b",T[d.type]?T[d.type][0]:"Pesanan"),el("div",rp(d.fare),"price"),el("div",L[d.status]||""),el("div","Jemput: "+d.from),el("div","Tujuan: "+d.to),el("div",Number(d.km)+" km, penumpang "+d.name,"mute"));
+c.append(el("b",T[d.type]?T[d.type][0]:"Pesanan"),el("div",rp(d.fare),"price"),el("div",L[d.status]||""),el("div","Jemput: "+nm(d.from)),el("div","Tujuan: "+nm(d.to)),el("div",Number(d.km)+" km, penumpang "+d.name,"mute"));
 if(d.driverName)c.append(el("div","Pengemudi "+d.driverName+", "+d.plate,"mute"));
 if(d.status!="selesai"&&d.status!="batal"){
-c.append(link("Lihat rute di Google Maps","https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent(d.from)+"&destination="+encodeURIComponent(d.to)));
+c.append(link("Lihat rute di Google Maps","https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent(place(d.from))+"&destination="+encodeURIComponent(place(d.to))));
 const wa=String((role=="P"?d.driverWa:d.wa)||"").replace(/\D/g,"").replace(/^0/,"62");
 if(wa)c.append(link("Chat WhatsApp","https://wa.me/"+wa))}
 return c}
@@ -86,7 +86,10 @@ const set=(o,data)=>col.doc(o.id).update(data);
 function locate(ok,fail){if(!navigator.geolocation)return fail();navigator.geolocation.getCurrentPosition(p=>ok(p.coords.latitude.toFixed(6),p.coords.longitude.toFixed(6)),fail,{enableHighAccuracy:true,timeout:10000})}
 setInterval(()=>{if(role!="D"||document.hidden)return;const o=(orders||[]).find(o=>o.d.driver==me&&(o.d.status=="diterima"||o.d.status=="jalan"));
 if(o)locate((a,b)=>set(o,{dlat:+a,dlng:+b}).catch(()=>{}),()=>say("Nyalakan GPS supaya penumpang bisa melihat posisimu."))},15000);
-const coord=v=>/^\s*-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?\s*$/.test(v||"")?v.split(",").map(Number):null;
+const coord=v=>{const m=String(v||"").match(/(?:^|@)\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);return m?[+m[1],+m[2]]:null};
+const nm=v=>String(v||"").split(" @")[0],place=v=>coord(v)?coord(v).join(","):v;
+const getJson=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(8000)});if(!r.ok)throw 0;return r.json()};
+const OSM="https://nominatim.openstreetmap.org/";
 const dist=(a,b)=>{const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2;return 12742*Math.asin(Math.sqrt(x))};
 const pin=(v,t,c)=>{const ll=coord(v);return ll&&{ll,t,c}};
 function map(pts,tap){const d=el("div",null,"map");setTimeout(()=>{const M=window.L;if(!d.isConnected)return;if(!M){d.textContent="Peta gagal dimuat. Periksa koneksi.";return}
@@ -96,7 +99,7 @@ d.draw=p=>{g.clearLayers();const q=p.filter(Boolean);q.forEach(x=>M.circleMarker
 d.draw(pts());if(tap)m.on("click",e=>{const p=e.latlng.wrap();tap(p.lat.toFixed(6)+","+p.lng.toFixed(6))})},0);return d}
 function track(o){const d=o.d,w=el("div"),c=card(o),st=el("div",null,"steps"),n=["diterima","jalan","selesai"].indexOf(d.status);
 ["Pesanan diterima",d.status=="jalan"?"Dalam perjalanan":"Menuju jemputan","Selesai"].forEach((t,i)=>st.append(el("div",t,i<=n?"on":"")));c.append(st);if(role=="P"&&d.dlat&&(d.status=="diterima"||d.status=="jalan"))c.append(link("📍 Lihat posisi pengemudi","https://www.google.com/maps/search/?api=1&query="+d.dlat+","+d.dlng));w.append(map(()=>[pin(d.from,"Jemput","#22252b"),pin(d.to,"Tujuan","#e3141d"),d.dlat&&d.status!="selesai"&&{ll:[d.dlat,d.dlng],t:"Pengemudi",c:"#1a73e8"}]),c);
-c.append(button("Bagikan perjalanan",async()=>{try{await navigator.clipboard.writeText("Perjalanan Laju: "+d.from+" ke "+d.to+(d.driverName?", pengemudi "+d.driverName+" "+d.plate:""));say("Detail perjalanan disalin.")}catch(e){say("Tidak bisa menyalin di perangkat ini.")}}));
+c.append(button("Bagikan perjalanan",async()=>{try{await navigator.clipboard.writeText("Perjalanan Laju: "+nm(d.from)+" ke "+nm(d.to)+(d.driverName?", pengemudi "+d.driverName+" "+d.plate:""));say("Detail perjalanan disalin.")}catch(e){say("Tidak bisa menyalin di perangkat ini.")}}));
 if(role=="P"&&d.status!="jalan")c.append(button("Batalkan",()=>set(o,{status:"batal"})));
 if(role=="D"&&d.status=="diterima")c.append(button("Penumpang sudah naik",()=>set(o,{status:"jalan"}),"go"));
 if(role=="D"&&d.status=="jalan")c.append(button("Selesai",()=>set(o,{status:"selesai"}),"go"));return w}
@@ -109,13 +112,22 @@ const go=button("Pesan sekarang",async()=>{
 const name=$("nama").value.trim();
 if(!name)return say("Isi nama kamu di menu Profil dulu.");
 if(!from.value.trim()||!to.value.trim()||!(+km.value>0&&+km.value<=200))return say("Isi lokasi jemput, tujuan, dan jarak (1 sampai 200 km).");
-await col.add({uid:me,name,wa:$("wa").value,from:from.value.trim(),to:to.value.trim(),km:+km.value,type,fare:fare(type),status:"mencari",at:Date.now()})},"go");
+await col.add({uid:me,name,wa:$("wa").value,from:from.value.trim().slice(0,90)+(from.dataset.ll?" @"+from.dataset.ll:""),to:to.value.trim().slice(0,90)+(to.dataset.ll?" @"+to.dataset.ll:""),km:+km.value,type,fare:fare(type),status:"mencari",at:Date.now()})},"go");
 const paint=()=>{go.textContent="Pesan sekarang"+(+km.value>0?" • "+rp(fare(type)):"");list.replaceChildren(...Object.keys(T).map(k=>{const b=el("button",null,"svc");const im=el("img"),x=el("div");im.src=T[k][4];im.alt="";x.append(el("strong",T[k][0]),el("small",T[k][3]));b.append(im,x,el("b",+km.value>0?rp(fare(k)):"Isi jarak"));b.setAttribute("aria-pressed",k==type);b.onclick=()=>{type=k;paint()};return b}))};
-km.oninput=paint;paint();const swap=el("button","⇅ Tukar jemput dan tujuan");swap.onclick=()=>{[from.value,to.value]=[to.value,from.value]};const gps=el("button","📍 Pakai lokasi saya");gps.onclick=()=>locate((a,b)=>{from.value=a+","+b},()=>say("Lokasi tidak bisa diambil. Nyalakan GPS dan izinkan akses lokasi."));f.append(from,gps,to,swap,km,list,el("p","💵 Bayar tunai ke pengemudi","mute"),go);const pts=()=>[pin(from.value,"Jemput","#22252b"),pin(to.value,"Tujuan","#e3141d")];
-const sync=()=>{if(mp.draw)mp.draw(pts());const a=coord(from.value),b=coord(to.value);if(a&&b){km.value=Math.max(1,Math.round(dist(a,b)*13)/10);paint()}};
-const mp=map(pts,v=>{(from.value?to:from).value=v;sync()});
-from.onchange=to.onchange=sync;swap.onclick=()=>{[from.value,to.value]=[to.value,from.value];sync()};
-gps.onclick=()=>locate((a,b)=>{from.value=a+","+b;sync()},()=>say("Lokasi tidak bisa diambil. Nyalakan GPS dan izinkan akses lokasi."));
+km.oninput=paint;paint();const swap=el("button","⇅ Tukar jemput dan tujuan");swap.onclick=()=>{[from.value,to.value]=[to.value,from.value]};const gps=el("button","📍 Pakai lokasi saya");gps.onclick=()=>locate((a,b)=>{from.value=a+","+b},()=>say("Lokasi tidak bisa diambil. Nyalakan GPS dan izinkan akses lokasi."));f.append(from,gps,to,swap,km,list,el("p","💵 Bayar tunai ke pengemudi","mute"),go);const pts=()=>[pin(from.dataset.ll,"Jemput","#22252b"),pin(to.dataset.ll,"Tujuan","#e3141d")];
+let seq=0;
+const sync=async()=>{if(mp.draw)mp.draw(pts());km.value="";paint();const a=coord(from.dataset.ll),b=coord(to.dataset.ll),n=++seq;if(!a||!b)return;say("Menghitung jarak…");let k;
+try{const r=await getJson("https://router.project-osrm.org/route/v1/driving/"+a[1]+","+a[0]+";"+b[1]+","+b[0]+"?overview=false");k=r.routes[0].distance/1000}catch(e){k=dist(a,b)*1.3}
+if(n!=seq)return;km.value=Math.max(1,Math.round(k*10)/10);paint();say("")};
+const point=async(i,ll)=>{i.dataset.ll=ll;i.value="Mencari nama tempat…";sync();const[a,b]=ll.split(",");let name="Titik di peta";
+try{const r=await getJson(OSM+"reverse?format=jsonv2&accept-language=id&lat="+a+"&lon="+b);if(r.display_name)name=r.display_name.split(", ").slice(0,3).join(", ")}catch(e){}
+if(i.dataset.ll==ll)i.value=name.slice(0,90)};
+const find=async i=>{const q=i.value.trim();if(!q)return;
+try{const r=await getJson(OSM+"search?format=jsonv2&limit=1&countrycodes=id&q="+encodeURIComponent(q));if(i.value.trim()!=q)return;if(!r.length)return say("Tempat tidak ditemukan. Ketuk peta atau isi jarak sendiri.");i.dataset.ll=(+r[0].lat).toFixed(6)+","+(+r[0].lon).toFixed(6);sync()}catch(e){say("Pencarian tempat gagal. Ketuk peta atau isi jarak sendiri.")}};
+const mp=map(pts,v=>point(from.value?to:from,v));
+for(const i of [from,to]){i.oninput=()=>{delete i.dataset.ll;sync()};i.onchange=()=>find(i)}
+swap.onclick=()=>{[from.value,to.value]=[to.value,from.value];const a=from.dataset.ll,b=to.dataset.ll;delete from.dataset.ll;delete to.dataset.ll;if(b)from.dataset.ll=b;if(a)to.dataset.ll=a;sync()};
+gps.onclick=()=>locate((a,b)=>point(from,a+","+b),()=>say("Lokasi tidak bisa diambil. Nyalakan GPS dan izinkan akses lokasi."));
 w.append(mp,el("p","Ketuk peta: pertama titik jemput, lalu tujuan.","mute"),f);return w}
 function home(){const w=el("div"),t=el("div",null,"tiles"),b=el("div",null,"banner"),img=el("img");
 for(const [i,n,sub,k] of [["motor","Ride","Motor","motor"],["car","Car","Mobil","mobil"],["box","Kirim","Paket"],["food","Food","Makanan"]]){const x=el("button");x.append(ic(i),n,el("small",sub));x.onclick=()=>{if(!k)return say(n+" segera hadir.");type=k;go("pesan")};t.append(x)}
