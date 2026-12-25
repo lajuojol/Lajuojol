@@ -40,7 +40,11 @@ svg.ic{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;strok
 .row{display:flex;gap:10px}
 nav button{display:flex;flex-direction:column;align-items:center;gap:2px}nav svg{width:22px;height:22px}
 nav .fab{flex:none;width:60px;height:60px;border-radius:50%;background:var(--red);color:#fff;margin:-28px 4px 0;padding:16px;border:4px solid var(--card)}nav .fab svg{width:100%;height:100%}
-</style></head><body><main>
+#msg:not(:empty){position:fixed;left:12px;right:12px;bottom:92px;z-index:9;max-width:420px;margin:auto;background:var(--ink);color:var(--bg);padding:12px 14px;border-radius:14px}
+</style><link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#e3141d">
+</head><body><main>
 <header><div class="ava" id="ava">L</div><div class="mute" id="hai"></div><div class="logo"><i>L</i>Laju<b>.</b></div></header>
 <div id="msg" class="mute" role="status">Menghubungkan…</div>
 <section id="akun" class="card" hidden><h2>Profil</h2><input id="nama" placeholder="Nama kamu" aria-label="Nama" maxlength="40"><input id="wa" placeholder="Nomor WhatsApp (62…)" aria-label="Nomor WhatsApp" inputmode="tel" maxlength="16"><input id="plat" placeholder="Plat nomor (khusus pengemudi)" aria-label="Plat nomor" maxlength="12"><button id="role"></button>
