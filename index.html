@@ -41,9 +41,12 @@ svg.ic{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;strok
 nav button{display:flex;flex-direction:column;align-items:center;gap:2px}nav svg{width:22px;height:22px}
 nav .fab{flex:none;width:60px;height:60px;border-radius:50%;background:var(--red);color:#fff;margin:-28px 4px 0;padding:16px;border:4px solid var(--card)}nav .fab svg{width:100%;height:100%}
 #msg:not(:empty){position:fixed;left:12px;right:12px;bottom:92px;z-index:9;max-width:420px;margin:auto;background:var(--ink);color:var(--bg);padding:12px 14px;border-radius:14px}
+.map{height:260px;position:relative;z-index:0}.map+.card{z-index:1}nav{z-index:1000}#msg:not(:empty){z-index:1001}
 </style><link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#e3141d">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 </head><body><main>
 <header><div class="ava" id="ava">L</div><div class="mute" id="hai"></div><div class="logo"><i>L</i>Laju<b>.</b></div></header>
 <div id="msg" class="mute" role="status">Menghubungkan…</div>
@@ -80,9 +83,19 @@ const wa=String((role=="P"?d.driverWa:d.wa)||"").replace(/\D/g,"").replace(/^0/,
 if(wa)c.append(link("Chat WhatsApp","https://wa.me/"+wa))}
 return c}
 const set=(o,data)=>col.doc(o.id).update(data);
-function map(find){const d=el("div");d.innerHTML='<svg class="map" viewBox="0 0 400 190" role="img" aria-label="Ilustrasi peta"><path d="M20 10h60v40H20zM300 110h80v50h-80z" fill="#8cc98c55"/><path d="M0 40L400 75M0 140L400 115M0 180L400 160M90 0L60 190M160 0L140 190M250 0L290 190M340 0L360 190" stroke="var(--road)" stroke-width="7" fill="none"/>'+(find?'<circle class="pulse" cx="200" cy="85" r="60" fill="#e3141d55"/><circle cx="200" cy="85" r="22" fill="#fff"/><text x="200" y="94" font-size="26" text-anchor="middle">🛵</text>':'<path d="M110 150L150 146L170 95L270 45" stroke="#e3141d" stroke-width="6" fill="none" stroke-linejoin="round"/><path d="M110 150c-30-35-10-48 0-48s30 13 0 48zM270 45c-30-35-10-48 0-48s30 13 0 48z" fill="#e3141d"/><circle cx="110" cy="118" r="6" fill="#fff"/><circle cx="270" cy="13" r="6" fill="#fff"/>')+'</svg>';return d}
+function locate(ok,fail){if(!navigator.geolocation)return fail();navigator.geolocation.getCurrentPosition(p=>ok(p.coords.latitude.toFixed(6),p.coords.longitude.toFixed(6)),fail,{enableHighAccuracy:true,timeout:10000})}
+setInterval(()=>{if(role!="D"||document.hidden)return;const o=(orders||[]).find(o=>o.d.driver==me&&(o.d.status=="diterima"||o.d.status=="jalan"));
+if(o)locate((a,b)=>set(o,{dlat:+a,dlng:+b}).catch(()=>{}),()=>say("Nyalakan GPS supaya penumpang bisa melihat posisimu."))},15000);
+const coord=v=>/^\s*-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?\s*$/.test(v||"")?v.split(",").map(Number):null;
+const dist=(a,b)=>{const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2;return 12742*Math.asin(Math.sqrt(x))};
+const pin=(v,t,c)=>{const ll=coord(v);return ll&&{ll,t,c}};
+function map(pts,tap){const d=el("div",null,"map");setTimeout(()=>{const M=window.L;if(!d.isConnected)return;if(!M){d.textContent="Peta gagal dimuat. Periksa koneksi.";return}
+const m=M.map(d).setView([-6.2,106.82],12),g=M.layerGroup();
+M.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap"}).addTo(m);g.addTo(m);
+d.draw=p=>{g.clearLayers();const q=p.filter(Boolean);q.forEach(x=>M.circleMarker(x.ll,{radius:9,color:"#fff",weight:3,fillColor:x.c,fillOpacity:1}).bindTooltip(x.t,{permanent:true}).addTo(g));if(q.length==1)m.setView(q[0].ll,16);if(q.length>1)m.fitBounds(q.map(x=>x.ll),{padding:[40,40]})};
+d.draw(pts());if(tap)m.on("click",e=>{const p=e.latlng.wrap();tap(p.lat.toFixed(6)+","+p.lng.toFixed(6))})},0);return d}
 function track(o){const d=o.d,w=el("div"),c=card(o),st=el("div",null,"steps"),n=["diterima","jalan","selesai"].indexOf(d.status);
-["Pesanan diterima",d.status=="jalan"?"Dalam perjalanan":"Menuju jemputan","Selesai"].forEach((t,i)=>st.append(el("div",t,i<=n?"on":"")));c.append(st);w.append(map(d.status=="mencari"),c);
+["Pesanan diterima",d.status=="jalan"?"Dalam perjalanan":"Menuju jemputan","Selesai"].forEach((t,i)=>st.append(el("div",t,i<=n?"on":"")));c.append(st);if(role=="P"&&d.dlat&&(d.status=="diterima"||d.status=="jalan"))c.append(link("📍 Lihat posisi pengemudi","https://www.google.com/maps/search/?api=1&query="+d.dlat+","+d.dlng));w.append(map(()=>[pin(d.from,"Jemput","#22252b"),pin(d.to,"Tujuan","#e3141d"),d.dlat&&d.status!="selesai"&&{ll:[d.dlat,d.dlng],t:"Pengemudi",c:"#1a73e8"}]),c);
 c.append(button("Bagikan perjalanan",async()=>{try{await navigator.clipboard.writeText("Perjalanan Laju: "+d.from+" ke "+d.to+(d.driverName?", pengemudi "+d.driverName+" "+d.plate:""));say("Detail perjalanan disalin.")}catch(e){say("Tidak bisa menyalin di perangkat ini.")}}));
 if(role=="P"&&d.status!="jalan")c.append(button("Batalkan",()=>set(o,{status:"batal"})));
 if(role=="D"&&d.status=="diterima")c.append(button("Penumpang sudah naik",()=>set(o,{status:"jalan"}),"go"));
@@ -98,7 +111,12 @@ if(!name)return say("Isi nama kamu di menu Profil dulu.");
 if(!from.value.trim()||!to.value.trim()||!(+km.value>0&&+km.value<=200))return say("Isi lokasi jemput, tujuan, dan jarak (1 sampai 200 km).");
 await col.add({uid:me,name,wa:$("wa").value,from:from.value.trim(),to:to.value.trim(),km:+km.value,type,fare:fare(type),status:"mencari",at:Date.now()})},"go");
 const paint=()=>{go.textContent="Pesan sekarang"+(+km.value>0?" • "+rp(fare(type)):"");list.replaceChildren(...Object.keys(T).map(k=>{const b=el("button",null,"svc");const im=el("img"),x=el("div");im.src=T[k][4];im.alt="";x.append(el("strong",T[k][0]),el("small",T[k][3]));b.append(im,x,el("b",+km.value>0?rp(fare(k)):"Isi jarak"));b.setAttribute("aria-pressed",k==type);b.onclick=()=>{type=k;paint()};return b}))};
-km.oninput=paint;paint();const swap=el("button","⇅ Tukar jemput dan tujuan");swap.onclick=()=>{[from.value,to.value]=[to.value,from.value]};f.append(from,to,swap,km,list,el("p","💵 Bayar tunai ke pengemudi","mute"),go);w.append(map(),f);return w}
+km.oninput=paint;paint();const swap=el("button","⇅ Tukar jemput dan tujuan");swap.onclick=()=>{[from.value,to.value]=[to.value,from.value]};const gps=el("button","📍 Pakai lokasi saya");gps.onclick=()=>locate((a,b)=>{from.value=a+","+b},()=>say("Lokasi tidak bisa diambil. Nyalakan GPS dan izinkan akses lokasi."));f.append(from,gps,to,swap,km,list,el("p","💵 Bayar tunai ke pengemudi","mute"),go);const pts=()=>[pin(from.value,"Jemput","#22252b"),pin(to.value,"Tujuan","#e3141d")];
+const sync=()=>{if(mp.draw)mp.draw(pts());const a=coord(from.value),b=coord(to.value);if(a&&b){km.value=Math.max(1,Math.round(dist(a,b)*13)/10);paint()}};
+const mp=map(pts,v=>{(from.value?to:from).value=v;sync()});
+from.onchange=to.onchange=sync;swap.onclick=()=>{[from.value,to.value]=[to.value,from.value];sync()};
+gps.onclick=()=>locate((a,b)=>{from.value=a+","+b;sync()},()=>say("Lokasi tidak bisa diambil. Nyalakan GPS dan izinkan akses lokasi."));
+w.append(mp,el("p","Ketuk peta: pertama titik jemput, lalu tujuan.","mute"),f);return w}
 function home(){const w=el("div"),t=el("div",null,"tiles"),b=el("div",null,"banner"),img=el("img");
 for(const [i,n,sub,k] of [["motor","Ride","Motor","motor"],["car","Car","Mobil","mobil"],["box","Kirim","Paket"],["food","Food","Makanan"]]){const x=el("button");x.append(ic(i),n,el("small",sub));x.onclick=()=>{if(!k)return say(n+" segera hadir.");type=k;go("pesan")};t.append(x)}
 img.src=RIDER;img.alt="";b.append(el("b","Naik motor hemat, aman & nyaman"),img);
