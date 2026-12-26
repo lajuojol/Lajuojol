@@ -44,6 +44,14 @@ nav .fab{flex:none;width:60px;height:60px;border-radius:50%;background:var(--red
 .map{height:260px;position:relative;z-index:0}.map+.card{z-index:1}nav{z-index:1000}#msg:not(:empty){z-index:1001}
 nav .fab>span{width:26px!important;height:26px!important;flex:none}nav .fab{justify-content:center;padding:0}
 .tiles img{display:block;width:62px;height:62px;margin:0 auto 8px;border-radius:19px}.svc img{width:70px;height:70px}
+.dbar{display:flex;align-items:center;gap:10px;margin:6px 0}.grow{flex:1;min-width:0}.dbar h2{margin:8px 0}
+.dico{width:42px;height:42px;padding:10px;flex:none;border-radius:13px;background:var(--pink);color:var(--red)}.dico.naik{background:#1f9d4a22;color:#1f9d4a}.dico.bulat{border-radius:50%}
+.dsaldo{background:linear-gradient(150deg,var(--pink),var(--card) 38%)}.besar{display:block;font-size:2.1rem;font-weight:800;color:var(--red);letter-spacing:-.02em}
+.dbar button{width:auto;flex:none}.pil{padding:8px 12px;color:var(--red);font-weight:800;font-size:.85rem}.pil.gelap{color:var(--ink)}
+.hijau{background:#1f9d4a1f;color:#1f9d4a;border-radius:10px;padding:5px 9px;font-weight:800;font-size:.8rem;white-space:nowrap}.teksh{color:#1f9d4a}
+.info{background:var(--pink);border-radius:14px;padding:10px;font-size:.82rem}.topup{border:0;background:none;color:var(--red);font-weight:800;padding:4px}
+.garis{border-top:1px solid var(--line);padding-top:10px;margin:10px 0 0;font-size:.85rem}.garis .dico{width:34px;height:34px;padding:8px}
+.link{border:0;background:none;color:var(--red);font-weight:800;padding:4px}.prog{flex:1;height:10px;border-radius:9px;background:var(--line);overflow:hidden}.prog i{display:block;height:100%;background:var(--red);border-radius:9px}
 </style><link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#e3141d">
@@ -186,20 +194,42 @@ const aktif=el("button","🔔 Aktifkan bunyi & notifikasi","go");
 aktif.onclick=async()=>{const A=window.AudioContext||window.webkitAudioContext;if(A)audio=audio||new A();
 if(window.Notification)await Notification.requestPermission();
 ring(window.Notification&&Notification.permission=="granted"?"Bunyi dan notifikasi aktif":"Bunyi aktif, notifikasi tidak diizinkan")};
-$("akun").append(aktif,el("p","Versi Laju: 2.6","mute"));
+$("akun").append(aktif,el("p","Versi Laju: 2.7","mute"));
 let lock=null,locking=false;
 const awake=async()=>{if(!navigator.wakeLock)return;
 try{if(role=="D"&&!document.hidden){if(!lock&&!locking){locking=true;lock=await navigator.wakeLock.request("screen");lock.addEventListener("release",()=>{lock=null})}}else if(lock){await lock.release()}}catch(e){}locking=false};
 document.addEventListener("visibilitychange",awake);setInterval(awake,5000);
+let semuaLog=false,semuaTrip=false,detail=false,saldo=null;
+const ico=(d,c)=>{const e=el("span",null,"dico "+(c||""));e.innerHTML='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';return e};
+const tombol=(t,c,f)=>{const b=el("button",t,c);b.onclick=f;return b};
+const baris=(...x)=>{const r=el("div",null,"dbar");r.append(...x);return r};
+function kartuSaldo(){const c=el("div",null,"card dsaldo");
+const isi=x=>{const top=x.log.find(l=>l.amount>0);
+c.replaceChildren(baris(ico(IC.wallet),el("span","Saldo potongan","mute grow"),tombol("Riwayat ›","pil",()=>{semuaLog=!semuaLog;isi(x)})),
+baris(el("b",rp(x.saldo),"besar grow"),...(top?[el("span","↗ +"+rp(top.amount),"hijau")]:[])),
+baris(el("span","ⓘ"),el("span",x.saldo<3000?"Saldo di bawah Rp3.000, tawaran dihentikan. Top up ke admin.":"Top up: transfer ke admin, lalu kirim bukti transfer.","grow"),tombol("Top Up ⊕","topup",()=>say("Transfer ke rekening admin Laju, lalu kirim bukti transfer ke admin."))));
+c.children[2].classList.add("info");
+for(const l of x.log.slice(0,semuaLog?20:3)){const plus=l.amount>0,r=baris(ico(plus?"M4 17l6-6 4 4 6-7M15 8h5v5":"M12 4v15M6 13l6 6 6-6",plus?"naik":"bulat"),el("span",new Date(l.created).toLocaleDateString("id-ID")+" · "+l.note,"grow"),el("b",(plus?"+":"-")+rp(Math.abs(l.amount)),plus?"teksh":""));r.classList.add("garis");c.append(r)}};
+if(saldo)isi(saldo);else c.append(el("div","Memuat saldo…","mute"));
+lajuSaldo().then(x=>{saldo=x;isi(x)},()=>{if(!saldo)c.replaceChildren(el("div","Saldo belum bisa dimuat.","mute"))});return c}
+function dompet(){const w=el("div"),done=(orders||[]).filter(o=>o.d.status=="selesai"&&(role=="P"?o.d.uid==me:o.d.driver==me));
+const ulang=()=>w.replaceWith(dompet());
+if(role=="D"&&window.lajuSaldo)w.append(kartuSaldo());
+const total=done.reduce((a,o)=>a+o.d.fare,0),t=el("div",null,"card"),bar=el("div",null,"prog"),isi=el("i");
+isi.style.width=Math.min(done.length,100)+"%";bar.append(isi);
+t.append(baris(ico("M3 7h18v10H3zM12 10a2 2 0 100 4 2 2 0 000-4z","naik"),el("span",role=="P"?"Total pengeluaran tunai":"Total pendapatan tunai","mute grow"),tombol("Lihat detail ›","pil gelap",()=>{detail=!detail;ulang()})),
+el("b",rp(total),"besar"),el("div",done.length+" perjalanan selesai (dari 100 pesanan terakhir)","mute"),baris(bar,el("span",done.length+" / 100","mute")));
+if(detail)t.append(el("div","Rata-rata per perjalanan: "+rp(done.length?Math.round(total/done.length):0),"mute"),...(role=="D"?[el("div","Total potongan: "+rp(done.reduce((a,o)=>a+(o.d.fee||0),0)),"mute")]:[]));
+w.append(t,baris(el("h2","Riwayat perjalanan","grow"),tombol(semuaTrip?"Ringkas":"Lihat semua","link",()=>{semuaTrip=!semuaTrip;ulang()})));
+for(const o of done.slice(0,semuaTrip?100:2)){const r=el("div",null,"card"),x=el("div",null,"grow");
+x.append(el("b",(T[o.d.type]||["Pesanan"])[0]+" • "+rp(o.d.fare)),el("div",new Date(Number(o.d.at)).toLocaleString("id-ID")+", "+nm(o.d.to),"mute"));
+r.append(baris(ico(o.d.type=="mobil"||o.d.type=="xl"?IC.car:IC.motor),x,el("span","✓ Selesai","hijau")));w.append(r)}
+if(!done.length)w.append(el("p","Belum ada perjalanan selesai.","mute"));return w}
 function render(){watch();
 $("akun").hidden=page!="akun";$("role").textContent=role=="P"?"Beralih ke mode pengemudi":"Beralih ke mode penumpang";
 const v=$("view");if(page=="akun"){v.replaceChildren();shown="";return}
 if(!orders&&page=="akt")return;
-if(page=="dompet"){shown="";const done=(orders||[]).filter(o=>o.d.status=="selesai"&&(role=="P"?o.d.uid==me:o.d.driver==me)),c=el("div",null,"card");
-c.append(el("div",role=="P"?"Total pengeluaran ongkos":"Total pendapatan tunai","mute"),el("div",rp(done.reduce((a,o)=>a+o.d.fare,0)),"price"),el("div",done.length+" perjalanan selesai (dari 100 pesanan terakhir)","mute"));
-if(role=="D"&&window.lajuSaldo){const w=el("div",null,"card");w.append(el("div","Saldo potongan","mute"));v.dataset.d="1";
-lajuSaldo().then(x=>{w.append(el("div",rp(x.saldo),"price"),el("div",x.saldo<3000?"⚠️ Saldo di bawah Rp3.000, tawaran dihentikan. Top up lewat admin.":"Top up: transfer ke admin, lalu kirim bukti transfer.","mute"));x.log.forEach(l=>w.append(el("div",new Date(l.created).toLocaleDateString("id-ID")+" · "+l.note+" · "+(l.amount>0?"+":"-")+rp(Math.abs(l.amount)),"mute")))},()=>w.append(el("div","Saldo belum bisa dimuat.","mute")));v.replaceChildren(w,c,...done.map(o=>{const r=el("div",null,"card");r.append(el("b",(T[o.d.type]||["Pesanan"])[0]+" • "+rp(o.d.fare)),el("div",new Date(Number(o.d.at)).toLocaleString("id-ID")+", "+nm(o.d.to),"mute"));return r}));return}
-v.replaceChildren(c,...done.map(o=>{const r=el("div",null,"card");r.append(el("b",(T[o.d.type]||["Pesanan"])[0]+" • "+rp(o.d.fare)),el("div",new Date(Number(o.d.at)).toLocaleString("id-ID")+", "+nm(o.d.to),"mute"));return r}));return}
+if(page=="dompet"){shown="";v.replaceChildren(dompet());return}
 const open=o=>o.d.status!="selesai"&&o.d.status!="batal";
 const mine=(orders||[]).filter(o=>role=="P"?o.d.uid==me:o.d.driver==me),active=mine.filter(open);
 if(page=="akt"){const past=mine.filter(o=>!open(o)).slice(0,10);shown="";v.replaceChildren(el("h2","Riwayat"),...(past.length?past.map(card):[el("p","Belum ada perjalanan.","mute")]));return}
