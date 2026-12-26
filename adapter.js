@@ -105,5 +105,11 @@
   const pins = {};
   window.lajuPin = async id => pins[id] || (pins[id] = ok(await sb.from("pins").select("pin").eq("order_id", id).maybeSingle())?.pin);
   window.lajuOnline = async (la, lo) => ok(await sb.rpc("set_location", { la, lo }));
+  window.lajuSaldo = async () => {
+    const { data: { session } } = await sb.auth.getSession();
+    const d = ok(await sb.from("drivers").select("saldo").eq("uid", session.user.id).maybeSingle());
+    const log = ok(await sb.from("saldo_log").select("amount,note,created").order("created", { ascending: false }).limit(20));
+    return { saldo: d ? d.saldo : 0, log };
+  };
   window.claude = { use: async name => name === "db" ? { collection: () => orders } : { id: uid } };
 })();

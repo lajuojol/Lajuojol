@@ -125,7 +125,7 @@ function form(){
 const w=el("div"),f=el("div",null,"card"),from=el("input"),to=el("input"),km=el("input"),list=el("div");
 from.placeholder="Lokasi jemput";to.placeholder="Tujuan";km.placeholder="Perkiraan jarak (km)";km.type="number";km.min=1;km.max=200;
 for(const i of [from,to,km]){i.setAttribute("aria-label",i.placeholder);i.maxLength=120}
-const fare=k=>Math.round((T[k][1]+T[k][2]*(+km.value||0))/500)*500;
+const fare=k=>k=="motor"?Math.round((13000+2650*Math.max(0,(+km.value||0)-4))/100)*100:Math.round((T[k][1]+T[k][2]*(+km.value||0))/500)*500;
 const go=button("Pesan sekarang",async()=>{
 const name=$("nama").value.trim();
 if(!name)return say("Isi nama kamu di menu Profil dulu.");
@@ -186,7 +186,7 @@ const aktif=el("button","🔔 Aktifkan bunyi & notifikasi","go");
 aktif.onclick=async()=>{const A=window.AudioContext||window.webkitAudioContext;if(A)audio=audio||new A();
 if(window.Notification)await Notification.requestPermission();
 ring(window.Notification&&Notification.permission=="granted"?"Bunyi dan notifikasi aktif":"Bunyi aktif, notifikasi tidak diizinkan")};
-$("akun").append(aktif,el("p","Versi Laju: 2.5","mute"));
+$("akun").append(aktif,el("p","Versi Laju: 2.6","mute"));
 let lock=null,locking=false;
 const awake=async()=>{if(!navigator.wakeLock)return;
 try{if(role=="D"&&!document.hidden){if(!lock&&!locking){locking=true;lock=await navigator.wakeLock.request("screen");lock.addEventListener("release",()=>{lock=null})}}else if(lock){await lock.release()}}catch(e){}locking=false};
@@ -197,6 +197,8 @@ const v=$("view");if(page=="akun"){v.replaceChildren();shown="";return}
 if(!orders&&page=="akt")return;
 if(page=="dompet"){shown="";const done=(orders||[]).filter(o=>o.d.status=="selesai"&&(role=="P"?o.d.uid==me:o.d.driver==me)),c=el("div",null,"card");
 c.append(el("div",role=="P"?"Total pengeluaran ongkos":"Total pendapatan tunai","mute"),el("div",rp(done.reduce((a,o)=>a+o.d.fare,0)),"price"),el("div",done.length+" perjalanan selesai (dari 100 pesanan terakhir)","mute"));
+if(role=="D"&&window.lajuSaldo){const w=el("div",null,"card");w.append(el("div","Saldo potongan","mute"));v.dataset.d="1";
+lajuSaldo().then(x=>{w.append(el("div",rp(x.saldo),"price"),el("div",x.saldo<3000?"⚠️ Saldo di bawah Rp3.000, tawaran dihentikan. Top up lewat admin.":"Top up: transfer ke admin, lalu kirim bukti transfer.","mute"));x.log.forEach(l=>w.append(el("div",new Date(l.created).toLocaleDateString("id-ID")+" · "+l.note+" · "+(l.amount>0?"+":"-")+rp(Math.abs(l.amount)),"mute")))},()=>w.append(el("div","Saldo belum bisa dimuat.","mute")));v.replaceChildren(w,c,...done.map(o=>{const r=el("div",null,"card");r.append(el("b",(T[o.d.type]||["Pesanan"])[0]+" • "+rp(o.d.fare)),el("div",new Date(Number(o.d.at)).toLocaleString("id-ID")+", "+nm(o.d.to),"mute"));return r}));return}
 v.replaceChildren(c,...done.map(o=>{const r=el("div",null,"card");r.append(el("b",(T[o.d.type]||["Pesanan"])[0]+" • "+rp(o.d.fare)),el("div",new Date(Number(o.d.at)).toLocaleString("id-ID")+", "+nm(o.d.to),"mute"));return r}));return}
 const open=o=>o.d.status!="selesai"&&o.d.status!="batal";
 const mine=(orders||[]).filter(o=>role=="P"?o.d.uid==me:o.d.driver==me),active=mine.filter(open);
