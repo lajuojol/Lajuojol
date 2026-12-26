@@ -86,7 +86,7 @@ return c}
 const set=(o,data)=>col.doc(o.id).update(data);
 function locate(ok,fail){if(!navigator.geolocation)return fail();navigator.geolocation.getCurrentPosition(p=>ok(p.coords.latitude.toFixed(6),p.coords.longitude.toFixed(6)),fail,{enableHighAccuracy:true,timeout:10000})}
 setInterval(()=>{if(role!="D"||document.hidden)return;const o=(orders||[]).find(o=>o.d.driver==me&&(o.d.status=="diterima"||o.d.status=="jalan"));
-if(o)locate((a,b)=>set(o,{dlat:+a,dlng:+b}).catch(()=>{}),()=>say("Nyalakan GPS supaya penumpang bisa melihat posisimu."))},15000);
+if(o)locate((a,b)=>set(o,{dlat:+a,dlng:+b}).catch(()=>{}),()=>say("Nyalakan GPS supaya penumpang bisa melihat posisimu."))},10000);
 const coord=v=>{const m=String(v||"").match(/(?:^|@)\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);return m?[+m[1],+m[2]]:null};
 const nm=v=>String(v||"").split(" @")[0],place=v=>coord(v)?coord(v).join(","):v;
 const getJson=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(8000)});if(!r.ok)throw 0;return r.json()};
@@ -95,14 +95,22 @@ const dist=(a,b)=>{const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a
 const pin=(v,t,c)=>{const ll=coord(v);return ll&&{ll,t,c}};
 const routes={};
 const route=(a,b)=>{const k=a+";"+b;return routes[k]||(routes[k]=getJson("https://router.project-osrm.org/route/v1/driving/"+a[1]+","+a[0]+";"+b[1]+","+b[0]+"?overview=full&geometries=geojson").then(r=>r.routes[0]).catch(e=>{delete routes[k];throw e}))};
+let mine=null,live=null,prev=null,deg=0;
+const turnTo=ll=>{if(prev&&dist(prev,ll)>0.008){const r=Math.PI/180,a=prev[0]*r,b=ll[0]*r,x=(ll[1]-prev[1])*r;deg=Math.atan2(Math.sin(x)*Math.cos(b),Math.cos(a)*Math.sin(b)-Math.sin(a)*Math.cos(b)*Math.cos(x))/r;prev=ll}if(!prev)prev=ll;return deg};
+setInterval(()=>{if(role!="D"||document.hidden||!live||!live.mp.isConnected)return;locate((a,b)=>{mine=[+a,+b];if(live.mp.draw)live.mp.draw(live.pts())},()=>{})},4000);
 function map(pts,tap){let turn=0;const d=el("div",null,"map");setTimeout(()=>{const M=window.L;if(!d.isConnected)return;if(!M){d.textContent="Peta gagal dimuat. Periksa koneksi.";return}
 const m=M.map(d).setView([-6.2,106.82],12),g=M.layerGroup();
 M.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap"}).addTo(m);g.addTo(m);
 d.draw=p=>{g.clearLayers();const q=p.filter(Boolean),n=++turn,A=q.find(x=>x.t=="Jemput"),B=q.find(x=>x.t=="Tujuan");
-if(A&&B)route(A.ll,B.ll).then(r=>{if(n!=turn||!d.isConnected)return;const line=M.geoJSON(r.geometry,{style:{color:"#e3141d",weight:5}}).addTo(g);m.fitBounds(line.getBounds(),{padding:[40,40]})}).catch(()=>{});q.forEach(x=>M.circleMarker(x.ll,{radius:9,color:"#fff",weight:3,fillColor:x.c,fillOpacity:1}).bindTooltip(x.t,{permanent:true}).addTo(g));if(q.length==1)m.setView(q[0].ll,16);if(q.length>1)m.fitBounds(q.map(x=>x.ll),{padding:[40,40]})};
+if(A&&B)route(A.ll,B.ll).then(r=>{if(n!=turn||!d.isConnected)return;const line=M.geoJSON(r.geometry,{style:{color:"#e3141d",weight:5}}).addTo(g);if(!D)m.fitBounds(line.getBounds(),{padding:[40,40]})}).catch(()=>{});
+if(D&&D.to)route(D.ll,D.to).then(r=>{if(n!=turn||!d.isConnected)return;const line=M.geoJSON(r.geometry,{style:{color:"#1a73e8",weight:5,dashArray:"8 8"}}).addTo(g);m.fitBounds(line.getBounds(),{padding:[40,40]})}).catch(()=>{});const D=q.find(x=>x.t=="Pengemudi");
+q.forEach(x=>x==D?M.marker(x.ll,{icon:M.divIcon({className:"",iconSize:[40,40],iconAnchor:[20,20],html:'<svg width="40" height="40" viewBox="0 0 40 40" style="transform:rotate('+turnTo(x.ll)+'deg)"><path d="M20 3L34 35L20 27L6 35Z" fill="#1a73e8" stroke="#fff" stroke-width="3"/></svg>'})}).addTo(g):M.circleMarker(x.ll,{radius:9,color:"#fff",weight:3,fillColor:x.c,fillOpacity:1}).bindTooltip(x.t,{permanent:true}).addTo(g));if(q.length==1)m.setView(q[0].ll,16);if(q.length>1)m.fitBounds(q.map(x=>x.ll),{padding:[40,40]})};
 d.draw(pts());if(tap)m.on("click",e=>{const p=e.latlng.wrap();tap(p.lat.toFixed(6)+","+p.lng.toFixed(6))})},0);return d}
 function track(o){const d=o.d,w=el("div"),c=card(o),st=el("div",null,"steps"),n=["diterima","jalan","selesai"].indexOf(d.status);
-["Pesanan diterima",d.status=="jalan"?"Dalam perjalanan":"Menuju jemputan","Selesai"].forEach((t,i)=>st.append(el("div",t,i<=n?"on":"")));c.append(st);if(d.note)c.append(el("div","Catatan: "+d.note,"mute"));if(role=="P"&&d.dlat&&(d.status=="diterima"||d.status=="jalan"))c.append(link("📍 Lihat posisi pengemudi","https://www.google.com/maps/search/?api=1&query="+d.dlat+","+d.dlng));w.append(map(()=>[pin(d.from,"Jemput","#22252b"),pin(d.to,"Tujuan","#e3141d"),d.dlat&&d.status!="selesai"&&{ll:[d.dlat,d.dlng],t:"Pengemudi",c:"#1a73e8"}]),c);
+["Pesanan diterima",d.status=="jalan"?"Dalam perjalanan":"Menuju jemputan","Selesai"].forEach((t,i)=>st.append(el("div",t,i<=n?"on":"")));c.append(st);if(d.note)c.append(el("div","Catatan: "+d.note,"mute"));if(role=="P"&&d.dlat&&(d.status=="diterima"||d.status=="jalan"))c.append(link("📍 Lihat posisi pengemudi","https://www.google.com/maps/search/?api=1&query="+d.dlat+","+d.dlng));const goal=coord(d.status=="jalan"?d.to:d.from),moving=d.status=="diterima"||d.status=="jalan";
+const pts=()=>{const at=role=="D"&&mine?mine:d.dlat&&[d.dlat,d.dlng];return[pin(d.from,"Jemput","#22252b"),pin(d.to,"Tujuan","#e3141d"),moving&&at&&{ll:at,t:"Pengemudi",to:goal}]};
+const mp=map(pts);if(role=="D"&&moving)live={mp,pts};w.append(mp,c);
+if(role=="D"&&moving)c.append(link(d.status=="jalan"?"🧭 Navigasi antar ke tujuan":"🧭 Navigasi ke titik jemput","https://www.google.com/maps/dir/?api=1&travelmode=driving&destination="+encodeURIComponent(place(d.status=="jalan"?d.to:d.from))));
 c.append(button("Bagikan perjalanan",async()=>{try{await navigator.clipboard.writeText("Perjalanan Laju: "+nm(d.from)+" ke "+nm(d.to)+(d.driverName?", pengemudi "+d.driverName+" "+d.plate:""));say("Detail perjalanan disalin.")}catch(e){say("Tidak bisa menyalin di perangkat ini.")}}));
 if(role=="P"&&d.status!="jalan")c.append(button("Batalkan",()=>set(o,{status:"batal"})));
 if(role=="D"&&d.status=="diterima")c.append(button(d.type=="kirim"||d.type=="makanan"?"Barang sudah diambil":"Penumpang sudah naik",()=>set(o,{status:"jalan"}),"go"));
