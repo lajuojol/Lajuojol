@@ -194,21 +194,30 @@ const aktif=el("button","🔔 Aktifkan bunyi & notifikasi","go");
 aktif.onclick=async()=>{const A=window.AudioContext||window.webkitAudioContext;if(A)audio=audio||new A();
 if(window.Notification)await Notification.requestPermission();
 ring(window.Notification&&Notification.permission=="granted"?"Bunyi dan notifikasi aktif":"Bunyi aktif, notifikasi tidak diizinkan")};
-$("akun").append(aktif,el("p","Versi Laju: 2.7","mute"));
+$("akun").append(aktif,el("p","Versi Laju: 2.8","mute"));
 let lock=null,locking=false;
 const awake=async()=>{if(!navigator.wakeLock)return;
 try{if(role=="D"&&!document.hidden){if(!lock&&!locking){locking=true;lock=await navigator.wakeLock.request("screen");lock.addEventListener("release",()=>{lock=null})}}else if(lock){await lock.release()}}catch(e){}locking=false};
 document.addEventListener("visibilitychange",awake);setInterval(awake,5000);
-let semuaLog=false,semuaTrip=false,detail=false,saldo=null;
+let isiSaldo=null,semuaLog=false,semuaTrip=false,detail=false,saldo=null;
 const ico=(d,c)=>{const e=el("span",null,"dico "+(c||""));e.innerHTML='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';return e};
 const tombol=(t,c,f)=>{const b=el("button",t,c);b.onclick=f;return b};
 const baris=(...x)=>{const r=el("div",null,"dbar");r.append(...x);return r};
+function panelTopup(email,ulang){const p=el("div",null,"info"),pilih=el("div",null,"dbar"),jumlah=isiSaldo.n+isiSaldo.kode,rek="901885021024";
+for(const n of [20000,50000,100000]){const b=tombol(n/1000+" rb","pil",()=>{isiSaldo.n=n;ulang()});b.style.flex="1";b.setAttribute("aria-pressed",n==isiSaldo.n);if(n==isiSaldo.n)b.style.borderColor="var(--red)";pilih.append(b)}
+const salin=(t,v)=>tombol(t,"pil",async()=>{try{await navigator.clipboard.writeText(v);say("Disalin: "+v)}catch(e){say("Tidak bisa menyalin. Salin manual: "+v)}});
+const wa=el("a","Kirim bukti ke WhatsApp admin","btn go");wa.target="_blank";wa.rel="noopener";
+wa.href="https://wa.me/6285810890753?text="+encodeURIComponent("Halo admin Laju, saya sudah top up.\nEmail driver: "+email+"\nJumlah: "+rp(jumlah)+"\nBukti transfer saya lampirkan.");
+p.append(el("div","Pilih nominal"),pilih,el("div","SeaBank a.n. Dwi Febri Wijayanti"),baris(el("b",rek,"grow"),salin("Salin",rek)),
+el("div","Transfer tepat sejumlah"),baris(el("b",rp(jumlah),"besar grow"),salin("Salin",String(jumlah))),
+el("div","Angka belakang adalah kode unik dan ikut masuk ke saldo. Saldo bertambah setelah dicek admin."),wa);return p}
 function kartuSaldo(){const c=el("div",null,"card dsaldo");
 const isi=x=>{const top=x.log.find(l=>l.amount>0);
 c.replaceChildren(baris(ico(IC.wallet),el("span","Saldo potongan","mute grow"),tombol("Riwayat ›","pil",()=>{semuaLog=!semuaLog;isi(x)})),
 baris(el("b",rp(x.saldo),"besar grow"),...(top?[el("span","↗ +"+rp(top.amount),"hijau")]:[])),
-baris(el("span","ⓘ"),el("span",x.saldo<3000?"Saldo di bawah Rp3.000, tawaran dihentikan. Top up ke admin.":"Top up: transfer ke admin, lalu kirim bukti transfer.","grow"),tombol("Top Up ⊕","topup",()=>say("Transfer ke rekening admin Laju, lalu kirim bukti transfer ke admin."))));
+baris(el("span","ⓘ"),el("span",x.saldo<3000?"Saldo di bawah Rp3.000, tawaran dihentikan. Top up ke admin.":"Top up: transfer ke admin, lalu kirim bukti transfer.","grow"),tombol("Top Up ⊕","topup",()=>{isiSaldo=isiSaldo?null:{n:50000,kode:1+Math.floor(Math.random()*99)};isi(x)})));
 c.children[2].classList.add("info");
+if(isiSaldo)c.append(panelTopup(x.email,()=>isi(x)));
 for(const l of x.log.slice(0,semuaLog?20:3)){const plus=l.amount>0,r=baris(ico(plus?"M4 17l6-6 4 4 6-7M15 8h5v5":"M12 4v15M6 13l6 6 6-6",plus?"naik":"bulat"),el("span",new Date(l.created).toLocaleDateString("id-ID")+" · "+l.note,"grow"),el("b",(plus?"+":"-")+rp(Math.abs(l.amount)),plus?"teksh":""));r.classList.add("garis");c.append(r)}};
 if(saldo)isi(saldo);else c.append(el("div","Memuat saldo…","mute"));
 lajuSaldo().then(x=>{saldo=x;isi(x)},()=>{if(!saldo)c.replaceChildren(el("div","Saldo belum bisa dimuat.","mute"))});return c}
