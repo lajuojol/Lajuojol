@@ -113,7 +113,9 @@ const mp=map(pts);if(role=="D"&&moving)live={mp,pts};w.append(mp,c);
 if(role=="D"&&moving)c.append(link(d.status=="jalan"?"🧭 Navigasi antar ke tujuan":"🧭 Navigasi ke titik jemput","https://www.google.com/maps/dir/?api=1&travelmode=driving&destination="+encodeURIComponent(place(d.status=="jalan"?d.to:d.from))));
 c.append(button("Bagikan perjalanan",async()=>{try{await navigator.clipboard.writeText("Perjalanan Laju: "+nm(d.from)+" ke "+nm(d.to)+(d.driverName?", pengemudi "+d.driverName+" "+d.plate:""));say("Detail perjalanan disalin.")}catch(e){say("Tidak bisa menyalin di perangkat ini.")}}));
 if(role=="P"&&d.status!="jalan")c.append(button("Batalkan",()=>set(o,{status:"batal"})));
-if(role=="D"&&d.status=="diterima")c.append(button(d.type=="kirim"||d.type=="makanan"?"Barang sudah diambil":"Penumpang sudah naik",()=>set(o,{status:"jalan"}),"go"));
+if(d.status=="diterima"&&d.arrived)c.prepend(el("b","✅ Pengemudi sudah tiba di titik jemput"));
+if(role=="P"&&d.type!="makanan"&&(d.status=="mencari"||d.status=="diterima")){const p=el("div",null,"price");c.append(p);lajuPin(o.id).then(n=>{if(n)p.textContent="PIN: "+n},()=>{});c.append(el("div","Sebutkan PIN ini hanya setelah bertemu pengemudi dan platnya cocok.","mute"))}
+if(role=="D"&&d.status=="diterima")c.append(d.arrived?button(d.type=="makanan"?"Pesanan sudah dibeli, antar":"Masukkan PIN dan mulai",async()=>{let n=null;if(d.type!="makanan"){n=prompt("PIN 4 angka dari penumpang/pengirim:");if(!n)return}try{await set(o,{status:"jalan",pinTry:n})}catch(e){say("PIN salah atau pesanan berubah.")}},"go"):button("Saya sudah tiba",()=>set(o,{arrived:true}),"go"));
 if(role=="D"&&d.status=="jalan")c.append(button("Selesai",()=>set(o,{status:"selesai"}),"go"));return w}
 function form(){
 const w=el("div"),f=el("div",null,"card"),from=el("input"),to=el("input"),km=el("input"),list=el("div");
@@ -126,7 +128,7 @@ if(!name)return say("Isi nama kamu di menu Profil dulu.");
 if(!from.value.trim()||!to.value.trim()||!(+km.value>0&&+km.value<=200))return say("Isi lokasi jemput, tujuan, dan jarak (1 sampai 200 km).");
 if(extra&&!note.value.trim())return say("Isi "+note.placeholder.toLowerCase()+".");
 await col.add({note:extra?note.value.trim():null,uid:me,name,wa:$("wa").value,from:from.value.trim().slice(0,90)+(from.dataset.ll?" @"+from.dataset.ll:""),to:to.value.trim().slice(0,90)+(to.dataset.ll?" @"+to.dataset.ll:""),km:+km.value,type,fare:fare(type),status:"mencari",at:Date.now()})},"go");
-const paint=()=>{go.textContent="Pesan sekarang"+(+km.value>0?" • "+rp(fare(type)):"");list.replaceChildren(...(type=="kirim"||type=="makanan"?[type]:["motor","mobil","xl"]).map(k=>{const b=el("button",null,"svc");const im=el("img"),x=el("div");im.src=T[k][4];im.alt="";x.append(el("strong",T[k][0]),el("small",T[k][3]));b.append(im,x,el("b",+km.value>0?rp(fare(k)):"Isi jarak"));b.setAttribute("aria-pressed",k==type);b.onclick=()=>{type=k;paint()};return b}))};
+const paint=()=>{list.hidden=go.hidden=!(+km.value>0);go.textContent="Pesan sekarang"+(+km.value>0?" • "+rp(fare(type)):"");list.replaceChildren(...(type=="kirim"||type=="makanan"?[type]:["motor","mobil","xl"]).map(k=>{const b=el("button",null,"svc");const im=el("img"),x=el("div");im.src=T[k][4];im.alt="";x.append(el("strong",T[k][0]),el("small",T[k][3]));b.append(im,x,el("b",+km.value>0?rp(fare(k)):"Isi jarak"));b.setAttribute("aria-pressed",k==type);b.onclick=()=>{type=k;paint()};return b}))};
 km.oninput=paint;paint();const swap=el("button","⇅ Tukar jemput dan tujuan");swap.onclick=()=>{[from.value,to.value]=[to.value,from.value]};const gps=el("button","📍 Pakai lokasi saya");gps.onclick=()=>locate((a,b)=>{from.value=a+","+b},()=>say("Lokasi tidak bisa diambil. Nyalakan GPS dan izinkan akses lokasi."));const note=el("input"),extra=type=="kirim"||type=="makanan";note.maxLength=300;note.hidden=!extra;
 note.placeholder=type=="kirim"?"Isi paket, nama & nomor penerima":"Pesanan dan perkiraan harganya";note.setAttribute("aria-label",note.placeholder);
 if(type=="kirim"){from.placeholder="Alamat pengirim";to.placeholder="Alamat penerima"}if(type=="makanan"){from.placeholder="Nama/alamat warung";to.placeholder="Antar ke"}
@@ -152,7 +154,27 @@ img.src=RIDER;img.alt="";b.append(el("b","Naik motor hemat, aman & nyaman"),img)
 const s=el("button","📍 Mau ke mana hari ini?","card");s.onclick=()=>{type="motor";go("pesan")};w.append(s,t,b,el("h2","Layanan populer"));
 for(const [k,n,sub] of [["motor","Jemput sekarang","Motor"],["mobil","Mobil keluarga","4 kursi"],["xl","Rombongan","6 kursi"]]){const r=el("button",null,"svc"),im=el("img"),x=el("div");im.src=T[k][4];im.alt="";x.append(el("strong",n),el("small",sub));r.append(im,x,el("b","→"));r.onclick=()=>{type=k;go("pesan")};w.append(r)}
 return w}
-function render(){
+const skip={},no={};
+const beat=()=>{if(role=="D"&&!document.hidden&&window.lajuOnline)locate((a,b)=>lajuOnline(+a,+b).catch(()=>{}),()=>say("Nyalakan GPS supaya bisa menerima tawaran."))};
+setInterval(beat,10000);
+let audio=null,known=null;
+if(navigator.serviceWorker)navigator.serviceWorker.register("sw.js").catch(()=>{});
+function ring(text){
+if(audio){audio.resume();[0,.3,.6].forEach(t=>{const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=880;g.gain.value=.4;o.connect(g).connect(audio.destination);o.start(audio.currentTime+t);o.stop(audio.currentTime+t+.18)})}
+if(navigator.vibrate)navigator.vibrate([300,150,300]);say(text);
+if(window.Notification&&Notification.permission=="granted"&&navigator.serviceWorker)navigator.serviceWorker.ready.then(r=>r.showNotification("Laju",{body:text,icon:"icon-192.png",tag:text,renotify:true})).catch(()=>{})}
+function watch(){if(!orders)return;const first=!known;known=known||new Set();
+for(const o of orders){const d=o.d;let k,t;
+if(role=="D"&&d.status=="mencari"&&d.uid!=me&&!no[o.id]){k="tawar"+o.id;t="Ada tawaran pesanan baru, "+rp(d.fare)}
+else if(role=="P"&&d.uid==me&&["diterima","jalan","selesai"].includes(d.status)){k=o.id+d.status+!!d.arrived;t=d.status=="diterima"?(d.arrived?"Pengemudi sudah tiba":"Pesanan diterima pengemudi"):L[d.status]}
+else if(role=="D"&&d.driver==me&&d.status=="batal"){k="batal"+o.id;t="Pesanan dibatalkan penumpang"}
+if(k&&!known.has(k)){known.add(k);if(!first)ring(t)}}}
+const aktif=el("button","🔔 Aktifkan bunyi & notifikasi","go");
+aktif.onclick=async()=>{const A=window.AudioContext||window.webkitAudioContext;if(A)audio=audio||new A();
+if(window.Notification)await Notification.requestPermission();
+ring(window.Notification&&Notification.permission=="granted"?"Bunyi dan notifikasi aktif":"Bunyi aktif, notifikasi tidak diizinkan")};
+$("akun").append(aktif);
+function render(){watch();
 $("akun").hidden=page!="akun";$("role").textContent=role=="P"?"Beralih ke mode pengemudi":"Beralih ke mode penumpang";
 const v=$("view");if(page=="akun"){v.replaceChildren();shown="";return}
 if(!orders&&page=="akt")return;
@@ -163,19 +185,23 @@ const open=o=>o.d.status!="selesai"&&o.d.status!="batal";
 const mine=(orders||[]).filter(o=>role=="P"?o.d.uid==me:o.d.driver==me),active=mine.filter(open);
 if(page=="akt"){const past=mine.filter(o=>!open(o)).slice(0,10);shown="";v.replaceChildren(el("h2","Riwayat"),...(past.length?past.map(card):[el("p","Belum ada perjalanan.","mute")]));return}
 if(active.length){shown="";v.replaceChildren(...active.map(track));return}
-if(role=="P"){if(shown!=page){v.replaceChildren(page=="pesan"?form():home());shown=page}return}
-shown="";const wait=(orders||[]).filter(o=>o.d.status=="mencari"),out=[el("h2","Pesanan masuk")];
-if(!wait.length)out.push(el("p","Belum ada pesanan. Halaman ini diperbarui otomatis.","mute"));
+if(role=="P"){const r=page=="home"&&mine.find(o=>o.d.status=="selesai"&&!o.d.rating&&!skip[o.id]),key=page+(r?r.id:"");
+if(shown!=key){const body=page=="pesan"?form():home();if(r){const c=el("div",null,"card"),stars=el("div",null,"row");
+c.append(el("b","Bagaimana perjalananmu dengan "+(r.d.driverName||"pengemudi")+"?"),el("div",rp(r.d.fare),"price"),stars);
+for(let n=1;n<=5;n++)stars.append(button(n+"★",()=>set(r,{rating:n})));
+c.append(button("Lewati",async()=>{skip[r.id]=1;render()}));body.prepend(c)}v.replaceChildren(body);shown=key}return}
+shown="";const wait=(orders||[]).filter(o=>o.d.status=="mencari"&&!no[o.id]),out=[el("h2","Tawaran untukmu")];
+if(!wait.length)out.push(el("p","Menunggu tawaran. Biarkan aplikasi terbuka dan GPS menyala.","mute"));
 for(const o of wait){const c=card(o);if(o.d.note)c.append(el("div","Catatan: "+o.d.note,"mute"));c.append(button("Terima pesanan",async()=>{
 const name=$("nama").value.trim(),plate=$("plat").value.trim();
 if(!name||!plate)return say("Isi nama dan plat nomor di menu Profil.");
 const now=await col.doc(o.id).get();
 if(now.data().status!="mencari")return say("Pesanan sudah diambil atau dibatalkan.");
-await set(o,{status:"diterima",driver:me,driverName:name,driverWa:$("wa").value,plate})},"go"));out.push(c)}
+await set(o,{status:"diterima",driver:me,driverName:name,driverWa:$("wa").value,plate})},"go"),button("Tolak",async()=>{no[o.id]=1;render()}));out.push(c)}
 v.replaceChildren(...out)}
 function go(p){page=p;shown="";say("");document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p==p));render();scrollTo(0,0)}
 document.querySelectorAll("nav button").forEach(b=>{b.prepend(ic(b.dataset.i));b.onclick=()=>b.dataset.p=="pesan"?(type="motor",go("pesan")):b.dataset.p?go(b.dataset.p):say("Dompet segera hadir. Saat ini bayar tunai.")});
-$("role").onclick=()=>{role=role=="P"?"D":"P";go("home")};
+$("role").onclick=()=>{role=role=="P"?"D":"P";go("home");beat()};
 hello();render();
 (async()=>{
 const fail="Belum bisa terhubung. Periksa config.js dan koneksi internet.";
