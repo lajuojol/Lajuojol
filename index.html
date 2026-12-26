@@ -131,6 +131,7 @@ const name=$("nama").value.trim();
 if(!name)return say("Isi nama kamu di menu Profil dulu.");
 if(!from.value.trim()||!to.value.trim()||!(+km.value>0&&+km.value<=200))return say("Isi lokasi jemput, tujuan, dan jarak (1 sampai 200 km).");
 if(extra&&!note.value.trim())return say("Isi "+note.placeholder.toLowerCase()+".");
+if(!from.dataset.ll||!to.dataset.ll)return say("Pilih titik jemput dan tujuan di peta, atau tekan Hitung jarak dan tarif.");
 await col.add({note:extra?note.value.trim():null,uid:me,name,wa:$("wa").value,from:from.value.trim().slice(0,90)+(from.dataset.ll?" @"+from.dataset.ll:""),to:to.value.trim().slice(0,90)+(to.dataset.ll?" @"+to.dataset.ll:""),km:+km.value,type,fare:fare(type),status:"mencari",at:Date.now()})},"go");
 const paint=()=>{list.hidden=go.hidden=!(+km.value>0);go.textContent="Pesan sekarang"+(+km.value>0?" • "+rp(fare(type)):"");list.replaceChildren(...(type=="kirim"||type=="makanan"?[type]:["motor","mobil","xl"]).map(k=>{const b=el("button",null,"svc");const im=el("img"),x=el("div");im.src=T[k][4];im.alt="";x.append(el("strong",T[k][0]),el("small",T[k][3]));b.append(im,x,el("b",+km.value>0?rp(fare(k)):"Isi jarak"));b.setAttribute("aria-pressed",k==type);b.onclick=()=>{type=k;paint()};return b}))};
 km.oninput=paint;paint();const swap=el("button","⇅ Tukar jemput dan tujuan");swap.onclick=()=>{[from.value,to.value]=[to.value,from.value]};const gps=el("button","📍 Pakai lokasi saya");gps.onclick=()=>locate((a,b)=>{from.value=a+","+b},()=>say("Lokasi tidak bisa diambil. Nyalakan GPS dan izinkan akses lokasi."));const note=el("input"),extra=type=="kirim"||type=="makanan";note.maxLength=300;note.hidden=!extra;
@@ -139,16 +140,17 @@ if(type=="kirim"){from.placeholder="Alamat pengirim";to.placeholder="Alamat pene
 if(type=="makanan")f.append(el("p","Tarif di bawah hanya ongkos antar. Harga makanan dibayar tunai ke pengemudi sesuai struk.","mute"));
 f.append(from,gps,to,swap,note,km,list,el("p","💵 Bayar tunai ke pengemudi","mute"),go);const pts=()=>[pin(from.dataset.ll,"Jemput","#22252b"),pin(to.dataset.ll,"Tujuan","#e3141d")];
 let seq=0;
+km.readOnly=true;km.placeholder="Jarak (terisi otomatis)";
 const sync=async()=>{const a=coord(from.dataset.ll),b=coord(to.dataset.ll),n=++seq;
 km.value=a&&b?Math.max(1,Math.round(dist(a,b)*13)/10):"";paint();
 try{if(mp.draw)mp.draw(pts())}catch(e){console.error(e)}
 if(!a||!b)return;
-try{const r=await route(a,b);if(n==seq){km.value=Math.max(1,Math.round(r.distance/100)/10);paint()}}catch(e){}};
+try{const r=await route(a,b);if(n==seq){km.value=Math.max(1,Math.round(Math.max(r.distance/1000,dist(a,b)*1.15)*10)/10);paint()}}catch(e){}};
 const point=async(i,ll)=>{i.dataset.ll=ll;i.value="Mencari nama tempat…";sync();const[a,b]=ll.split(",");let name="Titik di peta";
 try{const r=await getJson(OSM+"reverse?format=jsonv2&accept-language=id&lat="+a+"&lon="+b);if(r.display_name)name=r.display_name.split(", ").slice(0,3).join(", ")}catch(e){}
 if(i.dataset.ll==ll)i.value=name.slice(0,90)};
 const find=async i=>{const q=i.value.trim();if(!q)return;
-try{const r=await getJson(OSM+"search?format=jsonv2&limit=1&countrycodes=id&q="+encodeURIComponent(q));if(i.value.trim()!=q)return;if(!r.length)return say("Tempat tidak ditemukan. Ketuk peta atau isi jarak sendiri.");i.dataset.ll=(+r[0].lat).toFixed(6)+","+(+r[0].lon).toFixed(6);sync()}catch(e){say("Pencarian tempat gagal. Ketuk peta atau isi jarak sendiri.")}};
+try{const r=await getJson(OSM+"search?format=jsonv2&limit=1&countrycodes=id&q="+encodeURIComponent(q));if(i.value.trim()!=q)return;if(!r.length)return say("Tempat tidak ditemukan. Ketik lebih lengkap atau ketuk peta.");i.dataset.ll=(+r[0].lat).toFixed(6)+","+(+r[0].lon).toFixed(6);sync()}catch(e){say("Pencarian tempat gagal. Ketik lebih lengkap atau ketuk peta.")}};
 const mp=map(pts,v=>point(from.value?to:from,v));
 for(const i of [from,to]){i.oninput=()=>{delete i.dataset.ll;sync()};i.onchange=()=>find(i)}
 swap.onclick=()=>{[from.value,to.value]=[to.value,from.value];const a=from.dataset.ll,b=to.dataset.ll;delete from.dataset.ll;delete to.dataset.ll;if(b)from.dataset.ll=b;if(a)to.dataset.ll=a;sync()};
@@ -184,7 +186,7 @@ const aktif=el("button","🔔 Aktifkan bunyi & notifikasi","go");
 aktif.onclick=async()=>{const A=window.AudioContext||window.webkitAudioContext;if(A)audio=audio||new A();
 if(window.Notification)await Notification.requestPermission();
 ring(window.Notification&&Notification.permission=="granted"?"Bunyi dan notifikasi aktif":"Bunyi aktif, notifikasi tidak diizinkan")};
-$("akun").append(aktif,el("p","Versi Laju: 2.4","mute"));
+$("akun").append(aktif,el("p","Versi Laju: 2.5","mute"));
 let lock=null,locking=false;
 const awake=async()=>{if(!navigator.wakeLock)return;
 try{if(role=="D"&&!document.hidden){if(!lock&&!locking){locking=true;lock=await navigator.wakeLock.request("screen");lock.addEventListener("release",()=>{lock=null})}}else if(lock){await lock.release()}}catch(e){}locking=false};
