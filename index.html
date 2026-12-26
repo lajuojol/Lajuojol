@@ -184,7 +184,11 @@ const aktif=el("button","🔔 Aktifkan bunyi & notifikasi","go");
 aktif.onclick=async()=>{const A=window.AudioContext||window.webkitAudioContext;if(A)audio=audio||new A();
 if(window.Notification)await Notification.requestPermission();
 ring(window.Notification&&Notification.permission=="granted"?"Bunyi dan notifikasi aktif":"Bunyi aktif, notifikasi tidak diizinkan")};
-$("akun").append(aktif,el("p","Versi Laju: 2.3","mute"));
+$("akun").append(aktif,el("p","Versi Laju: 2.4","mute"));
+let lock=null,locking=false;
+const awake=async()=>{if(!navigator.wakeLock)return;
+try{if(role=="D"&&!document.hidden){if(!lock&&!locking){locking=true;lock=await navigator.wakeLock.request("screen");lock.addEventListener("release",()=>{lock=null})}}else if(lock){await lock.release()}}catch(e){}locking=false};
+document.addEventListener("visibilitychange",awake);setInterval(awake,5000);
 function render(){watch();
 $("akun").hidden=page!="akun";$("role").textContent=role=="P"?"Beralih ke mode pengemudi":"Beralih ke mode penumpang";
 const v=$("view");if(page=="akun"){v.replaceChildren();shown="";return}
