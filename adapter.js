@@ -8,14 +8,14 @@
     return new Promise(done => {
       const box = document.createElement("div");
       box.style.cssText = "position:fixed;inset:0;z-index:2000;background:var(--bg);overflow:auto;padding:48px 20px";
-      box.innerHTML = '<div class="card" style="max-width:400px;margin:auto"><h2>Masuk ke Laju</h2><input type="email" placeholder="Email" aria-label="Email" autocomplete="email"><input type="password" placeholder="Kata sandi (minimal 6 huruf)" aria-label="Kata sandi" autocomplete="current-password"><button class="go">Masuk</button><button style="margin-top:8px">Daftar akun baru</button><p class="mute" role="status"></p></div>';
+      box.innerHTML = '<div class="card" style="max-width:400px;margin:auto"><h2>Masuk ke Laju</h2><select aria-label="Daftar sebagai" style="width:100%;padding:13px;margin:4px 0;border-radius:14px;font:inherit;background:var(--card);color:var(--ink)"><option value="penumpang">Daftar sebagai Penumpang</option><option value="motor">Daftar sebagai Driver Motor</option><option value="mobil">Daftar sebagai Driver Mobil</option></select><input type="email" placeholder="Email" aria-label="Email" autocomplete="email"><input type="password" placeholder="Kata sandi (minimal 6 huruf)" aria-label="Kata sandi" autocomplete="current-password"><button class="go">Masuk</button><button style="margin-top:8px">Daftar akun baru</button><p class="mute" role="status"></p></div>';
       const [email, pass] = box.querySelectorAll("input"), [masuk, daftar] = box.querySelectorAll("button"), info = box.querySelector("p");
       const go = async register => {
         const data = { email: email.value.trim(), password: pass.value };
         if (!data.email || data.password.length < 6) { info.textContent = "Isi email dan kata sandi minimal 6 huruf."; return; }
         masuk.disabled = daftar.disabled = true; info.textContent = "Memproses…";
         try {
-          const r = ok(await (register ? sb.auth.signUp(data) : sb.auth.signInWithPassword(data)));
+          const r = ok(await (register ? sb.auth.signUp({ ...data, options: { data: { daftar: box.querySelector("select").value } } }) : sb.auth.signInWithPassword(data)));
           if (r.session) { box.remove(); done(r.session); return; }
           info.textContent = "Cek email kamu untuk konfirmasi, lalu tekan Masuk.";
         } catch (e) {
@@ -37,6 +37,28 @@
       const input = document.getElementById(id);
       if (saved[id] !== undefined) { input.value = saved[id]; input.dispatchEvent(new Event("input")); }
       input.addEventListener("change", () => sb.auth.updateUser({ data: { [id]: input.value } }));
+    }
+    const resmi = (await sb.from("drivers").select("name,wa,plate").eq("uid", session.user.id).maybeSingle()).data;
+    if (resmi) {
+      for (const [id, val] of [["nama", resmi.name], ["wa", resmi.wa], ["plat", resmi.plate]]) {
+        const input = document.getElementById(id);
+        input.value = val || "";
+        input.readOnly = true;
+        input.style.opacity = "0.6";
+        input.dispatchEvent(new Event("input"));
+      }
+      const kunci = document.createElement("p");
+      kunci.textContent = "🔒 Data driver terverifikasi admin. Hubungi admin untuk mengubah.";
+      document.getElementById("akun").append(kunci);
+    }
+    const jenis = saved.daftar;
+    const role = document.getElementById("role");
+    if (jenis === "penumpang") { role.hidden = true; document.getElementById("plat").hidden = true; }
+    if (jenis === "motor" || jenis === "mobil") {
+      const info = document.createElement("p");
+      info.textContent = "Terdaftar sebagai Driver " + (jenis === "motor" ? "Motor" : "Mobil");
+      document.getElementById("akun").append(info);
+      role.click();
     }
     const p = document.createElement("p"), out = document.createElement("button");
     p.className = "mute";
