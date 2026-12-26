@@ -42,6 +42,7 @@ nav button{display:flex;flex-direction:column;align-items:center;gap:2px}nav svg
 nav .fab{flex:none;width:60px;height:60px;border-radius:50%;background:var(--red);color:#fff;margin:-28px 4px 0;padding:16px;border:4px solid var(--card)}nav .fab svg{width:100%;height:100%}
 #msg:not(:empty){position:fixed;left:12px;right:12px;bottom:92px;z-index:9;max-width:420px;margin:auto;background:var(--ink);color:var(--bg);padding:12px 14px;border-radius:14px}
 .map{height:260px;position:relative;z-index:0}.map+.card{z-index:1}nav{z-index:1000}#msg:not(:empty){z-index:1001}
+nav .fab>span{width:26px!important;height:26px!important;flex:none}nav .fab{justify-content:center;padding:0}
 </style><link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#e3141d">
@@ -135,9 +136,11 @@ if(type=="kirim"){from.placeholder="Alamat pengirim";to.placeholder="Alamat pene
 if(type=="makanan")f.append(el("p","Tarif di bawah hanya ongkos antar. Harga makanan dibayar tunai ke pengemudi sesuai struk.","mute"));
 f.append(from,gps,to,swap,note,km,list,el("p","💵 Bayar tunai ke pengemudi","mute"),go);const pts=()=>[pin(from.dataset.ll,"Jemput","#22252b"),pin(to.dataset.ll,"Tujuan","#e3141d")];
 let seq=0;
-const sync=async()=>{if(mp.draw)mp.draw(pts());km.value="";paint();const a=coord(from.dataset.ll),b=coord(to.dataset.ll),n=++seq;if(!a||!b)return;say("Menghitung jarak…");let k;
-try{k=(await route(a,b)).distance/1000}catch(e){k=dist(a,b)*1.3}
-if(n!=seq)return;km.value=Math.max(1,Math.round(k*10)/10);paint();say("")};
+const sync=async()=>{const a=coord(from.dataset.ll),b=coord(to.dataset.ll),n=++seq;
+km.value=a&&b?Math.max(1,Math.round(dist(a,b)*13)/10):"";paint();
+try{if(mp.draw)mp.draw(pts())}catch(e){console.error(e)}
+if(!a||!b)return;
+try{const r=await route(a,b);if(n==seq){km.value=Math.max(1,Math.round(r.distance/100)/10);paint()}}catch(e){}};
 const point=async(i,ll)=>{i.dataset.ll=ll;i.value="Mencari nama tempat…";sync();const[a,b]=ll.split(",");let name="Titik di peta";
 try{const r=await getJson(OSM+"reverse?format=jsonv2&accept-language=id&lat="+a+"&lon="+b);if(r.display_name)name=r.display_name.split(", ").slice(0,3).join(", ")}catch(e){}
 if(i.dataset.ll==ll)i.value=name.slice(0,90)};
@@ -146,6 +149,11 @@ try{const r=await getJson(OSM+"search?format=jsonv2&limit=1&countrycodes=id&q="+
 const mp=map(pts,v=>point(from.value?to:from,v));
 for(const i of [from,to]){i.oninput=()=>{delete i.dataset.ll;sync()};i.onchange=()=>find(i)}
 swap.onclick=()=>{[from.value,to.value]=[to.value,from.value];const a=from.dataset.ll,b=to.dataset.ll;delete from.dataset.ll;delete to.dataset.ll;if(b)from.dataset.ll=b;if(a)to.dataset.ll=a;sync()};
+const hitung=el("button","🧮 Hitung jarak dan tarif","go");
+hitung.onclick=async()=>{if(!from.value.trim()||!to.value.trim())return say("Isi lokasi jemput dan tujuan dulu.");hitung.disabled=true;say("Menghitung…");
+for(const i of [from,to])if(!i.dataset.ll)await find(i);
+await sync();hitung.disabled=false;if(coord(from.dataset.ll)&&coord(to.dataset.ll))say("")};
+km.before(hitung);
 gps.onclick=()=>locate((a,b)=>point(from,a+","+b),()=>say("Lokasi tidak bisa diambil. Nyalakan GPS dan izinkan akses lokasi."));
 w.append(mp,el("p","Ketuk peta: pertama titik jemput, lalu tujuan.","mute"),f);return w}
 function home(){const w=el("div"),t=el("div",null,"tiles"),b=el("div",null,"banner"),img=el("img");
@@ -173,7 +181,7 @@ const aktif=el("button","🔔 Aktifkan bunyi & notifikasi","go");
 aktif.onclick=async()=>{const A=window.AudioContext||window.webkitAudioContext;if(A)audio=audio||new A();
 if(window.Notification)await Notification.requestPermission();
 ring(window.Notification&&Notification.permission=="granted"?"Bunyi dan notifikasi aktif":"Bunyi aktif, notifikasi tidak diizinkan")};
-$("akun").append(aktif);
+$("akun").append(aktif,el("p","Versi Laju: 2.1","mute"));
 function render(){watch();
 $("akun").hidden=page!="akun";$("role").textContent=role=="P"?"Beralih ke mode pengemudi":"Beralih ke mode penumpang";
 const v=$("view");if(page=="akun"){v.replaceChildren();shown="";return}
