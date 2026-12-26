@@ -58,7 +58,9 @@
       const info = document.createElement("p");
       info.textContent = "Terdaftar sebagai Driver " + (jenis === "motor" ? "Motor" : "Mobil");
       document.getElementById("akun").append(info);
-      role.click();
+      let mode = null;
+      try { mode = localStorage.getItem("laju-mode"); } catch (e) {}
+      if (mode === null) role.click();
     }
     const p = document.createElement("p"), out = document.createElement("button");
     p.className = "mute";
@@ -66,7 +68,7 @@
     out.textContent = "Keluar";
     out.onclick = async () => {
       await sb.auth.signOut();
-      try { FIELDS.forEach(id => localStorage.removeItem("ojol-" + id)); } catch (e) {}
+      try { FIELDS.forEach(id => localStorage.removeItem("ojol-" + id)); localStorage.removeItem("laju-mode"); } catch (e) {}
       location.reload();
     };
     document.getElementById("akun").append(p, out);
