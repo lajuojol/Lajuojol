@@ -209,7 +209,7 @@ const aktif=el("button","🔔 Aktifkan bunyi & notifikasi","go");
 aktif.onclick=async()=>{const A=window.AudioContext||window.webkitAudioContext;if(A)audio=audio||new A();
 if(window.Notification)await Notification.requestPermission();
 ring(window.Notification&&Notification.permission=="granted"?"Bunyi dan notifikasi aktif":"Bunyi aktif, notifikasi tidak diizinkan")};
-$("akun").append(aktif,el("p","Versi Laju: 3.1","mute"));
+$("akun").append(aktif,el("p","Versi Laju: 3.2","mute"));
 let lock=null,locking=false;
 const awake=async()=>{if(!navigator.wakeLock)return;
 try{if(role=="D"&&!document.hidden){if(!lock&&!locking){locking=true;lock=await navigator.wakeLock.request("screen");lock.addEventListener("release",()=>{lock=null})}}else if(lock){await lock.release()}}catch(e){}locking=false};
@@ -263,7 +263,7 @@ if(shown!=key){const body=page=="pesan"?form():home();if(r){const c=el("div",nul
 c.append(el("b","Bagaimana perjalananmu dengan "+(r.d.driverName||"pengemudi")+"?"),el("div",rp(r.d.fare),"price"),stars);
 for(let n=1;n<=5;n++)stars.append(button(n+"★",()=>set(r,{rating:n})));
 c.append(button("Lewati",async()=>{skip[r.id]=1;render()}));body.prepend(c)}v.replaceChildren(body);shown=key}return}
-shown="";const wait=(orders||[]).filter(o=>o.d.status=="mencari"&&!no[o.id]),out=[el("h2","Tawaran untukmu")];
+shown="";const wait=(orders||[]).filter(o=>o.d.status=="mencari"&&!no[o.id]&&o.d.uid!=me),out=[el("h2","Tawaran untukmu")];
 if(!wait.length)out.push(el("p","Menunggu tawaran. Biarkan aplikasi terbuka dan GPS menyala.","mute"));
 for(const o of wait){const c=card(o);if(o.d.note)c.append(el("div","Catatan: "+o.d.note,"mute"));c.append(button("Terima pesanan",async()=>{
 const name=$("nama").value.trim(),plate=$("plat").value.trim();
