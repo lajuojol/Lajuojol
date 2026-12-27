@@ -52,6 +52,9 @@ nav .fab>span{width:26px!important;height:26px!important;flex:none}nav .fab{just
 .info{background:var(--pink);border-radius:14px;padding:10px;font-size:.82rem}.topup{border:0;background:none;color:var(--red);font-weight:800;padding:4px}
 .garis{border-top:1px solid var(--line);padding-top:10px;margin:10px 0 0;font-size:.85rem}.garis .dico{width:34px;height:34px;padding:8px}
 .link{border:0;background:none;color:var(--red);font-weight:800;padding:4px}.prog{flex:1;height:10px;border-radius:9px;background:var(--line);overflow:hidden}.prog i{display:block;height:100%;background:var(--red);border-radius:9px}
+.pilih{position:fixed;inset:0;z-index:1500;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}.pilih>b{padding:12px 16px}
+.pmap{flex:1;position:relative;z-index:0}.ptengah{position:absolute;left:50%;top:50%;transform:translate(-50%,-92%);font-size:44px;z-index:1000;pointer-events:none}
+.pbawah{display:grid;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))}.pbawah .go{margin:0}
 </style><link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#e3141d">
@@ -110,6 +113,15 @@ const route=(a,b)=>{const k=a+";"+b;return routes[k]||(routes[k]=getJson("https:
 let mine=null,live=null,prev=null,deg=0;
 const turnTo=ll=>{if(prev&&dist(prev,ll)>0.008){const r=Math.PI/180,a=prev[0]*r,b=ll[0]*r,x=(ll[1]-prev[1])*r;deg=Math.atan2(Math.sin(x)*Math.cos(b),Math.cos(a)*Math.sin(b)-Math.sin(a)*Math.cos(b)*Math.cos(x))/r;prev=ll}if(!prev)prev=ll;return deg};
 setInterval(()=>{if(role!="D"||document.hidden||!live||!live.mp.isConnected)return;locate((a,b)=>{mine=[+a,+b];if(live.mp.draw)live.mp.draw(live.pts())},()=>{})},4000);
+function pilihPeta(judul,awal,selesai){const M=window.L;if(!M)return say("Peta gagal dimuat. Periksa koneksi.");
+const o=el("div",null,"pilih"),peta=el("div",null,"pmap"),bawah=el("div",null,"pbawah"),ok=el("button","Pakai titik ini","go"),batal=el("button","Batal"),gps=el("button","📍 Ke lokasi saya");
+o.append(el("b",judul+": geser peta sampai pin tepat di lokasinya"),peta,bawah);peta.append(el("div","📍","ptengah"));bawah.append(gps,ok,batal);document.body.append(o);
+const m=M.map(peta).setView(awal||[-6.2,106.82],awal?17:12);M.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap"}).addTo(m);
+m.on("click",e=>m.panTo(e.latlng));
+const ke=()=>locate((a,b)=>{if(o.isConnected)m.setView([+a,+b],17)},()=>say("GPS tidak bisa diambil. Geser peta secara manual."));
+gps.onclick=ke;if(!awal)ke();
+const tutup=()=>{m.remove();o.remove()};batal.onclick=tutup;
+ok.onclick=()=>{const c=m.getCenter().wrap();tutup();selesai(c.lat.toFixed(6)+","+c.lng.toFixed(6))}}
 function map(pts,tap){let turn=0;const d=el("div",null,"map");setTimeout(()=>{const M=window.L;if(!d.isConnected)return;if(!M){d.textContent="Peta gagal dimuat. Periksa koneksi.";return}
 const m=M.map(d).setView([-6.2,106.82],12),g=M.layerGroup();
 M.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap"}).addTo(m);g.addTo(m);
@@ -167,6 +179,8 @@ hitung.onclick=async()=>{if(!from.value.trim()||!to.value.trim())return say("Isi
 for(const i of [from,to])if(!i.dataset.ll)await find(i);
 await sync();hitung.disabled=false;if(coord(from.dataset.ll)&&coord(to.dataset.ll))say("")};
 km.before(hitung);
+const pin1=el("button","📌 Pilih titik jemput di peta"),pin2=el("button","📌 Pilih tujuan di peta");
+for(const [b,i,n] of [[pin1,from,"Titik jemput"],[pin2,to,"Tujuan"]]){b.type="button";b.onclick=()=>pilihPeta(n,coord(i.dataset.ll)||coord(from.dataset.ll),v=>point(i,v));i.after(b)}
 gps.onclick=()=>locate((a,b)=>point(from,a+","+b),()=>say("Lokasi tidak bisa diambil. Nyalakan GPS dan izinkan akses lokasi."));
 w.append(mp,el("p","Ketuk peta: pertama titik jemput, lalu tujuan.","mute"),f);return w}
 function home(){const w=el("div"),t=el("div",null,"tiles"),b=el("div",null,"banner"),img=el("img");
@@ -194,7 +208,7 @@ const aktif=el("button","🔔 Aktifkan bunyi & notifikasi","go");
 aktif.onclick=async()=>{const A=window.AudioContext||window.webkitAudioContext;if(A)audio=audio||new A();
 if(window.Notification)await Notification.requestPermission();
 ring(window.Notification&&Notification.permission=="granted"?"Bunyi dan notifikasi aktif":"Bunyi aktif, notifikasi tidak diizinkan")};
-$("akun").append(aktif,el("p","Versi Laju: 2.8","mute"));
+$("akun").append(aktif,el("p","Versi Laju: 2.9","mute"));
 let lock=null,locking=false;
 const awake=async()=>{if(!navigator.wakeLock)return;
 try{if(role=="D"&&!document.hidden){if(!lock&&!locking){locking=true;lock=await navigator.wakeLock.request("screen");lock.addEventListener("release",()=>{lock=null})}}else if(lock){await lock.release()}}catch(e){}locking=false};
