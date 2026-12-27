@@ -55,6 +55,7 @@ nav .fab>span{width:26px!important;height:26px!important;flex:none}nav .fab{just
 .pilih{position:fixed;inset:0;z-index:1500;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}.pilih>b{padding:12px 16px}
 .pmap{flex:1;position:relative;z-index:0}.ptengah{position:absolute;left:50%;top:50%;transform:translate(-50%,-92%);font-size:44px;z-index:1000;pointer-events:none}
 .pbawah{display:grid;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))}.pbawah .go{margin:0}
+.besar{white-space:nowrap;font-size:clamp(1.6rem,8.5vw,2.1rem)}.besar.grow{flex:1 0 auto}.dsaldo>.dbar:nth-child(2){flex-wrap:wrap}
 </style><link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#e3141d">
@@ -208,7 +209,7 @@ const aktif=el("button","🔔 Aktifkan bunyi & notifikasi","go");
 aktif.onclick=async()=>{const A=window.AudioContext||window.webkitAudioContext;if(A)audio=audio||new A();
 if(window.Notification)await Notification.requestPermission();
 ring(window.Notification&&Notification.permission=="granted"?"Bunyi dan notifikasi aktif":"Bunyi aktif, notifikasi tidak diizinkan")};
-$("akun").append(aktif,el("p","Versi Laju: 2.9","mute"));
+$("akun").append(aktif,el("p","Versi Laju: 3.1","mute"));
 let lock=null,locking=false;
 const awake=async()=>{if(!navigator.wakeLock)return;
 try{if(role=="D"&&!document.hidden){if(!lock&&!locking){locking=true;lock=await navigator.wakeLock.request("screen");lock.addEventListener("release",()=>{lock=null})}}else if(lock){await lock.release()}}catch(e){}locking=false};
@@ -276,10 +277,10 @@ document.querySelectorAll("nav button").forEach(b=>{b.prepend(ic(b.dataset.i));b
 $("role").onclick=()=>{role=role=="P"?"D":"P";try{localStorage.setItem("laju-mode",role)}catch(e){}go("home");beat()};
 hello();render();
 (async()=>{
-const fail="Belum bisa terhubung. Periksa config.js dan koneksi internet.";
-const timer=setTimeout(()=>say(fail),10000);
+const fail="Koneksi lambat atau terputus. Mencoba lagi otomatis…";
+const timer=setTimeout(()=>say(fail),20000);
 try{const db=window.claude&&await claude.use("db"),user=window.claude&&await claude.use("user");
 if(!db||!user)throw 0;me=await user.id();col=db.collection("orders");
-col.orderBy("at","desc").limit(100).onSnapshot(s=>{clearTimeout(timer);if(!orders)say("");orders=s.docs.map(x=>({id:x.id,d:x.data()}));render()},()=>say(fail))
+col.orderBy("at","desc").limit(100).onSnapshot(s=>{clearTimeout(timer);if(!orders||$("msg").textContent==fail)say("");orders=s.docs.map(x=>({id:x.id,d:x.data()}));render()},()=>say(fail))
 }catch(e){clearTimeout(timer);say(fail)}})();
 </script></body></html>
