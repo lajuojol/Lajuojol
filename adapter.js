@@ -8,14 +8,20 @@
     return new Promise(done => {
       const box = document.createElement("div");
       box.style.cssText = "position:fixed;inset:0;z-index:2000;background:var(--bg);overflow:auto;padding:48px 20px";
-      box.innerHTML = '<div class="card" style="max-width:400px;margin:auto"><h2>Masuk ke Laju</h2><select aria-label="Daftar sebagai" style="width:100%;padding:13px;margin:4px 0;border-radius:14px;font:inherit;background:var(--card);color:var(--ink)"><option value="penumpang">Daftar sebagai Penumpang</option><option value="motor">Daftar sebagai Driver Motor</option><option value="mobil">Daftar sebagai Driver Mobil</option></select><input type="email" placeholder="Email" aria-label="Email" autocomplete="email"><input type="password" placeholder="Kata sandi (minimal 6 huruf)" aria-label="Kata sandi" autocomplete="current-password"><button class="go">Masuk</button><button style="margin-top:8px">Daftar akun baru</button><p class="mute" role="status"></p></div>';
+      box.innerHTML = '<div class="card" style="max-width:400px;margin:auto"><h2>Masuk ke Laju</h2><select hidden aria-label="Daftar sebagai" style="width:100%;padding:13px;margin:4px 0;border-radius:14px;font:inherit;background:var(--card);color:var(--ink)"><option value="penumpang">Daftar sebagai Penumpang</option><option value="motor">Daftar sebagai Driver Motor</option><option value="mobil">Daftar sebagai Driver Mobil</option></select><input type="email" placeholder="Email" aria-label="Email" autocomplete="email"><input type="password" placeholder="Kata sandi (minimal 6 huruf)" aria-label="Kata sandi" autocomplete="current-password"><div hidden><input data-f="nama" placeholder="Nama lengkap" aria-label="Nama lengkap" maxlength="40"><input data-f="wa" placeholder="Nomor HP / WhatsApp" aria-label="Nomor HP" inputmode="tel" maxlength="16"><input data-f="plat" hidden placeholder="Plat nomor kendaraan" aria-label="Plat nomor" maxlength="12"></div><button class="go">Masuk</button><button style="margin-top:8px">Daftar akun baru</button><p class="mute" role="status"></p></div>';
       const [email, pass] = box.querySelectorAll("input"), [masuk, daftar] = box.querySelectorAll("button"), info = box.querySelector("p");
+      const jenisBox = box.querySelector("select"), isian = box.querySelector("[data-f]").parentNode, f = k => box.querySelector('[data-f="' + k + '"]');
+      jenisBox.onchange = () => { f("plat").hidden = jenisBox.value === "penumpang"; };
       const go = async register => {
         const data = { email: email.value.trim(), password: pass.value };
         if (!data.email || data.password.length < 6) { info.textContent = "Isi email dan kata sandi minimal 6 huruf."; return; }
+        const profil = { daftar: jenisBox.value, nama: f("nama").value.trim(), wa: f("wa").value.trim(), plat: jenisBox.value === "penumpang" ? "" : f("plat").value.trim().toUpperCase() };
+        if (register && (!profil.nama || !/^\+?[0-9]{9,15}$/.test(profil.wa) || (profil.daftar !== "penumpang" && !profil.plat))) {
+          info.textContent = "Isi nama, nomor HP (angka saja), dan plat nomor untuk driver."; return;
+        }
         masuk.disabled = daftar.disabled = true; info.textContent = "Memproses…";
         try {
-          const r = ok(await (register ? sb.auth.signUp({ ...data, options: { data: { daftar: box.querySelector("select").value } } }) : sb.auth.signInWithPassword(data)));
+          const r = ok(await (register ? sb.auth.signUp({ ...data, options: { data: profil } }) : sb.auth.signInWithPassword(data)));
           if (r.session) { box.remove(); done(r.session); return; }
           info.textContent = "Cek email kamu untuk konfirmasi, lalu tekan Masuk.";
         } catch (e) {
@@ -24,7 +30,15 @@
         masuk.disabled = daftar.disabled = false;
       };
       masuk.onclick = () => go(false);
-      daftar.onclick = () => go(true);
+      daftar.onclick = () => {
+        if (isian.hidden) { isian.hidden = jenisBox.hidden = false; masuk.hidden = true; daftar.textContent = "Kirim pendaftaran"; info.textContent = "Isi email, kata sandi, dan data diri."; return; }
+        go(true);
+      };
+      const kembali = document.createElement("button");
+      kembali.textContent = "Sudah punya akun? Masuk";
+      kembali.style.marginTop = "8px";
+      kembali.onclick = () => { isian.hidden = jenisBox.hidden = true; masuk.hidden = false; daftar.textContent = "Daftar akun baru"; info.textContent = ""; };
+      daftar.after(kembali);
       document.body.append(box);
     });
   }
@@ -55,6 +69,10 @@
     const role = document.getElementById("role");
     if (jenis === "penumpang") { role.hidden = true; document.getElementById("plat").hidden = true; }
     if (jenis === "motor" || jenis === "mobil") {
+      for (const id of FIELDS) {
+        const input = document.getElementById(id);
+        if (saved[id]) { input.readOnly = true; input.style.opacity = "0.6"; }
+      }
       const info = document.createElement("p");
       info.textContent = "Terdaftar sebagai Driver " + (jenis === "motor" ? "Motor" : "Mobil");
       document.getElementById("akun").append(info);
@@ -88,15 +106,16 @@
       }
     }),
     orderBy: () => ({ limit: n => ({ onSnapshot(next, fail) {
-      let last = "";
+      let last = "", gagal = 0;
       refresh = async () => {
         try {
           const rows = ok(await sb.from("orders").select("*").order("at", { ascending: false }).limit(n));
           const now = JSON.stringify(rows);
+          gagal = 0;
           if (now === last) return;
           last = now;
           next({ docs: rows.map(r => ({ id: r.id, data: () => r })) });
-        } catch (e) { last = ""; fail(e); }
+        } catch (e) { if (++gagal >= 3) { last = ""; fail(e); } }
       };
       refresh();
       setInterval(() => { if (!document.hidden || window.Notification?.permission === "granted") refresh(); }, 5000);
