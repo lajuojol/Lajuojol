@@ -67,7 +67,7 @@ nav .fab>span{width:26px!important;height:26px!important;flex:none}nav .fab{just
 .lembar .pakai{border:0;background:none;color:var(--red);font-weight:800;text-align:left}
 .lembar .ibox{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px;margin-top:8px;text-align:left;width:100%}
 .ibox .ik{width:40px;height:40px;flex:none;border-radius:50%;background:var(--pink);display:grid;place-items:center}.ibox .isi{flex:1;display:flex;flex-direction:column;min-width:0}.ibox .isi b{font-size:1.15rem}
-.lembar .ibox input{border:0;background:none;padding:0;margin:0;font-size:1.3rem;font-weight:800}.ibox.ada+button{display:none}.menu{display:grid;gap:6px;margin-top:6px}
+.lembar .ibox input{border:0;background:none;padding:0;margin:0;font-size:1.3rem;font-weight:800}.menu{display:grid;gap:6px;margin-top:6px}
 .lembar>.go{padding:17px;font-size:1.1rem;margin-top:12px}
 [hidden]{display:none!important}
 body:has(.pesan) header{display:none}body:has(.pesan) main{padding-top:0}.pesan .map{height:36vh;min-height:270px}.petunjuk{left:6%;right:5%;justify-content:center;display:flex;align-items:center;gap:8px;text-align:left;font-size:.74rem;white-space:nowrap}.petunjuk i{font-style:normal;background:var(--pink);border-radius:50%;width:28px;height:28px;display:grid;place-items:center;flex:none}
@@ -151,10 +151,9 @@ ok.onclick=()=>{const c=m.getCenter().wrap();tutup();selesai(c.lat.toFixed(6)+",
 function map(pts,tap){let turn=0;const d=el("div",null,"map");setTimeout(()=>{const M=window.L;if(!d.isConnected)return;if(!M){d.textContent="Peta gagal dimuat. Periksa koneksi.";return}
 const m=M.map(d).setView([-6.2,106.82],12),g=M.layerGroup();
 M.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap"}).addTo(m);g.addTo(m);
-d.draw=p=>{g.clearLayers();const q=p.filter(Boolean),n=++turn,A=q.find(x=>x.t=="Jemput"),B=q.find(x=>x.t=="Tujuan");
+d.draw=p=>{g.clearLayers();const q=p.filter(Boolean),n=++turn,A=q.find(x=>x.t=="Jemput"),B=q.find(x=>x.t=="Tujuan"),D=q.find(x=>x.t=="Pengemudi");
 if(A&&B)route(A.ll,B.ll).then(r=>{if(n!=turn||!d.isConnected)return;const line=M.geoJSON(r.geometry,{style:{color:"#e3141d",weight:7}}).addTo(g);if(d.closest(".pesan"))M.geoJSON(r.geometry,{style:{color:"#fff",weight:2,dashArray:"7 7"}}).addTo(g);if(!D)m.fitBounds(line.getBounds(),{padding:[40,40]})}).catch(()=>{});
-if(D&&D.to)route(D.ll,D.to).then(r=>{if(n!=turn||!d.isConnected)return;const line=M.geoJSON(r.geometry,{style:{color:"#1a73e8",weight:5,dashArray:"8 8"}}).addTo(g);m.fitBounds(line.getBounds(),{padding:[40,40]})}).catch(()=>{});const D=q.find(x=>x.t=="Pengemudi");
-const rapi=d.closest(".pesan");
+if(D&&D.to)route(D.ll,D.to).then(r=>{if(n!=turn||!d.isConnected)return;const line=M.geoJSON(r.geometry,{style:{color:"#1a73e8",weight:5,dashArray:"8 8"}}).addTo(g);m.fitBounds(line.getBounds(),{padding:[40,40]})}).catch(()=>{});const rapi=d.closest(".pesan");
 q.forEach(x=>rapi&&x!=D?M.marker(x.ll,{icon:M.divIcon({className:"",iconSize:[36,46],iconAnchor:[18,44],html:'<svg width="36" height="46" viewBox="0 0 36 46"><path d="M18 45C6 29 2 24 2 17a16 16 0 0132 0c0 7-4 12-16 28z" fill="'+x.c+'" stroke="#fff" stroke-width="2"/><circle cx="18" cy="17" r="6" fill="#fff"/></svg><span class="cap"><i style="background:'+x.c+'"></i>'+(x.t=="Jemput"?"Titik Jemput":"Tujuan")+"</span>"})}).addTo(g):x==D?M.marker(x.ll,{icon:M.divIcon({className:"",iconSize:[40,40],iconAnchor:[20,20],html:'<svg width="40" height="40" viewBox="0 0 40 40" style="transform:rotate('+turnTo(x.ll)+'deg)"><path d="M20 3L34 35L20 27L6 35Z" fill="#1a73e8" stroke="#fff" stroke-width="3"/></svg>'})}).addTo(g):M.circleMarker(x.ll,{radius:9,color:"#fff",weight:3,fillColor:x.c,fillOpacity:1}).bindTooltip(x.t,{permanent:true}).addTo(g));if(q.length==1)m.setView(q[0].ll,16);if(q.length>1)m.fitBounds(q.map(x=>x.ll),{padding:[40,40]})};
 d.draw(pts());if(tap)m.on("click",e=>{const p=e.latlng.wrap();tap(p.lat.toFixed(6)+","+p.lng.toFixed(6))})},0);return d}
 function track(o){const d=o.d,w=el("div"),c=card(o),st=el("div",null,"steps"),n=["diterima","jalan","selesai"].indexOf(d.status);
@@ -257,7 +256,7 @@ const aktif=el("button","🔔 Aktifkan bunyi & notifikasi","go");
 aktif.onclick=async()=>{const A=window.AudioContext||window.webkitAudioContext;if(A)audio=audio||new A();
 if(window.Notification)await Notification.requestPermission();
 ring(window.Notification&&Notification.permission=="granted"?"Bunyi dan notifikasi aktif":"Bunyi aktif, notifikasi tidak diizinkan")};
-$("akun").append(aktif,el("p","Versi Laju: 3.5","mute"));
+$("akun").append(aktif,el("p","Versi Laju: 3.6","mute"));
 let lock=null,locking=false;
 const awake=async()=>{if(!navigator.wakeLock)return;
 try{if(role=="D"&&!document.hidden){if(!lock&&!locking){locking=true;lock=await navigator.wakeLock.request("screen");lock.addEventListener("release",()=>{lock=null})}}else if(lock){await lock.release()}}catch(e){}locking=false};
