@@ -79,7 +79,7 @@ body:has(.pesan) header{display:none}body:has(.pesan) main{padding-top:0}.pesan 
 .lembar .pakai{display:flex;align-items:center;gap:12px;padding:8px 2px;color:var(--red)}.pakai b{flex:1}.pakai em,.ibox em{font-style:normal;color:var(--mute);font-size:1.4rem}
 .pakai .ik,.ibox .ik{width:38px;height:38px;flex:none;border-radius:50%;background:var(--pink);color:var(--red);padding:8px;display:block}
 .lembar button.ibox{color:var(--ink)}.ibox .isi b{font-size:1.25rem;font-weight:800}.ibox>b{flex:1;font-size:.95rem}.kanan{font-weight:800;font-size:.9rem;white-space:nowrap}
-.lembar>.go{background:linear-gradient(#ff3b41,#d90d18);color:#fff;border-radius:16px;box-shadow:0 8px 18px #e3141d55}.pilihan:not(.buka){display:none}
+.lembar>.go{background:linear-gradient(#ff3b41,#d90d18);color:#fff;border-radius:16px;box-shadow:0 8px 18px #e3141d55}.pilihan .svc{background:var(--card)}.pilihan .svc[aria-pressed=true]{background:var(--pink);border:2px solid var(--red)}
 nav button.fab[aria-pressed=true]{color:#fff}
 </style><link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -184,7 +184,7 @@ if(extra&&!note.value.trim())return say("Isi "+note.placeholder.toLowerCase()+".
 if(!from.dataset.ll||!to.dataset.ll)return say("Pilih titik jemput dan tujuan di peta.");
 if(bayar=="saldo"){const x=await lajuDompet();if(x.saldo<fare(type))return say("Saldo Dompet tidak cukup. Top up di menu Dompet atau pilih Tunai.")}
 await col.add({pay:bayar,note:extra?note.value.trim():null,uid:me,name,wa:$("wa").value,from:from.value.trim().slice(0,90)+(from.dataset.ll?" @"+from.dataset.ll:""),to:to.value.trim().slice(0,90)+(to.dataset.ll?" @"+to.dataset.ll:""),km:+km.value,type,fare:fare(type),status:"mencari",at:Date.now()})},"go");
-const paint=()=>{go.hidden=!(+km.value>0);list.hidden=!(+km.value>0);go.textContent="Pesan Sekarang";tarif.textContent=+km.value>0?rp(fare(type)):"–";jarakTxt.textContent=+km.value>0?(+km.value).toLocaleString("id-ID")+" km":"–";jarakBox.classList.toggle("ada",+km.value>0);list.replaceChildren(...(type=="kirim"||type=="makanan"?[type]:["motor","mobil","xl"]).map(k=>{const b=el("button",null,"svc");const im=el("img"),x=el("div");im.src=T[k][4];im.alt="";x.append(el("strong",T[k][0]),el("small",T[k][3]));b.append(im,x,el("b",+km.value>0?rp(fare(k)):"Isi jarak"));b.setAttribute("aria-pressed",k==type);b.onclick=()=>{type=k;paint()};return b}))};
+const paint=()=>{go.hidden=!(+km.value>0);list.hidden=false;go.textContent="Pesan Sekarang";tarif.textContent=+km.value>0?rp(fare(type)):"–";jarakTxt.textContent=+km.value>0?(+km.value).toLocaleString("id-ID")+" km":"–";jarakBox.classList.toggle("ada",+km.value>0);list.replaceChildren(...(type=="kirim"||type=="makanan"?[type]:["motor","mobil","xl"]).map(k=>{const b=el("button",null,"svc");const im=el("img"),x=el("div");im.src=T[k][4];im.alt="";x.append(el("strong",T[k][0]),el("small",T[k][3]));b.append(im,x,el("b",+km.value>0?rp(fare(k)):"Isi jarak"));b.setAttribute("aria-pressed",k==type);b.onclick=()=>{type=k;paint()};return b}))};
 km.oninput=paint;paint();const swap=el("button","⇅ Tukar jemput dan tujuan");swap.onclick=()=>{[from.value,to.value]=[to.value,from.value]};const gps=el("button","📍 Pakai lokasi saya");gps.onclick=()=>locate((a,b)=>{from.value=a+","+b},()=>say("Lokasi tidak bisa diambil. Nyalakan GPS dan izinkan akses lokasi."));const note=el("input"),extra=type=="kirim"||type=="makanan";note.maxLength=300;note.hidden=!extra;
 note.placeholder=type=="kirim"?"Isi paket, nama & nomor penerima":"Pesanan dan perkiraan harganya";note.setAttribute("aria-label",note.placeholder);
 if(type=="kirim"){from.placeholder="Alamat pengirim";to.placeholder="Alamat penerima"}if(type=="makanan"){from.placeholder="Nama/alamat warung";to.placeholder="Antar ke"}
@@ -223,13 +223,13 @@ r1.append(el("span",null,"titik a"),from,pin1);r2.append(el("span",null,"titik b
 lok.innerHTML=garis(G.sasar);swap.innerHTML=garis(G.tukar);swap.className="tukar";swap.setAttribute("aria-label","Tukar jemput dan tujuan");rute.append(r1,r2,swap);
 gps.innerHTML='<span class="ik">'+garis(G.sasar)+'</span><b>Pakai lokasi saya</b><em>›</em>';gps.className="pakai";
 const jt=el("div",null,"isi");km.hidden=true;jt.append(el("span","Jarak","mute"),jarakTxt,km);const ik=d=>{const e=el("span",null,"ik");e.innerHTML=garis(d);return e};jarakBox.append(ik(G.jalan),jt);
-const tb=el("button",null,"ibox"),tt=el("div",null,"isi");tt.append(el("span","Estimasi Tarif","mute"),tarif);tb.append(ik(G.dompet),tt);list.hidden=true;let buka=false;tb.onclick=()=>{buka=!buka;list.classList.toggle("buka",buka)};
+const tb=el("div",null,"ibox"),tt=el("div",null,"isi");tt.append(el("span","Tarif Tetap","mute"),tarif);tb.append(ik(G.dompet),tt);
 const pay=el("button",null,"ibox"),menu=el("div",null,"menu");menu.hidden=true;
 const pt=el("div",null,"isi");pt.append(payTxt,payKet);const kanan=el("span",null,"kanan");pay.append(ik(G.uang),payTxt,kanan,el("em","›"));pay.onclick=()=>{menu.hidden=!menu.hidden};
 const gambar=()=>{payTxt.textContent=bayar=="tunai"?"Bayar tunai ke pengemudi":"Bayar pakai Saldo Dompet";kanan.textContent=bayar=="tunai"?"Tunai":dompetku==null?"Non tunai":"Saldo "+rp(dompetku)};
 for(const [k,t] of [["tunai","💵 Tunai"],["saldo","👛 Saldo Dompet (non tunai)"]]){const b=el("button",t);b.onclick=()=>{bayar=k;menu.hidden=true;gambar()};menu.append(b)}
 gambar();if(window.lajuDompet)lajuDompet().then(x=>{dompetku=x.saldo;gambar()},()=>{});
-const cat=f.querySelector("p.mute");f.replaceChildren(rute,gps,...(type=="makanan"&&cat?[cat]:[]),note,jarakBox,tb,list,pay,menu,go);f.className="lembar";
+const cat=f.querySelector("p.mute");f.replaceChildren(rute,gps,...(type=="makanan"&&cat?[cat]:[]),note,jarakBox,list,tb,pay,menu,go);f.className="lembar";
 w.append(petak,f);return w}
 function home(){const w=el("div"),t=el("div",null,"tiles"),b=el("div",null,"banner"),img=el("img");
 for(const [i,n,sub,k] of [["motor","Ride","Motor","motor"],["car","Car","Mobil","mobil"],["box","Kirim","Paket","kirim"],["food","Food","Makanan","makanan"]]){const x=el("button");const g=el("img");g.src=TILE[i];g.alt="";x.append(g,n,el("small",sub));x.onclick=()=>{if(!k)return say(n+" segera hadir.");type=k;go("pesan")};t.append(x)}
@@ -256,7 +256,7 @@ const aktif=el("button","🔔 Aktifkan bunyi & notifikasi","go");
 aktif.onclick=async()=>{const A=window.AudioContext||window.webkitAudioContext;if(A)audio=audio||new A();
 if(window.Notification)await Notification.requestPermission();
 ring(window.Notification&&Notification.permission=="granted"?"Bunyi dan notifikasi aktif":"Bunyi aktif, notifikasi tidak diizinkan")};
-$("akun").append(aktif,el("p","Versi Laju: 3.6","mute"));
+$("akun").append(aktif,el("p","Versi Laju: 3.7","mute"));
 let lock=null,locking=false;
 const awake=async()=>{if(!navigator.wakeLock)return;
 try{if(role=="D"&&!document.hidden){if(!lock&&!locking){locking=true;lock=await navigator.wakeLock.request("screen");lock.addEventListener("release",()=>{lock=null})}}else if(lock){await lock.release()}}catch(e){}locking=false};
