@@ -128,7 +128,13 @@
     const { data: { session } } = await sb.auth.getSession();
     const d = ok(await sb.from("drivers").select("saldo").eq("uid", session.user.id).maybeSingle());
     const log = ok(await sb.from("saldo_log").select("amount,note,created").order("created", { ascending: false }).limit(20));
-    return { saldo: d ? d.saldo : 0, log, email: session.user.email };
+    return { peran: "D", saldo: d ? d.saldo : 0, log, email: session.user.email };
+  };
+  window.lajuDompet = async () => {
+    const { data: { session } } = await sb.auth.getSession();
+    const d = ok(await sb.from("wallets").select("saldo").eq("uid", session.user.id).maybeSingle());
+    const log = ok(await sb.from("wallet_log").select("amount,note,created").order("created", { ascending: false }).limit(20));
+    return { peran: "P", saldo: d ? d.saldo : 0, log, email: session.user.email };
   };
   window.claude = { use: async name => name === "db" ? { collection: () => orders } : { id: uid } };
 })();

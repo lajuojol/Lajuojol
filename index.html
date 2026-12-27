@@ -56,6 +56,31 @@ nav .fab>span{width:26px!important;height:26px!important;flex:none}nav .fab{just
 .pmap{flex:1;position:relative;z-index:0}.ptengah{position:absolute;left:50%;top:50%;transform:translate(-50%,-92%);font-size:44px;z-index:1000;pointer-events:none}
 .pbawah{display:grid;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))}.pbawah .go{margin:0}
 .besar{white-space:nowrap;font-size:clamp(1.6rem,8.5vw,2.1rem)}.besar.grow{flex:1 0 auto}.dsaldo>.dbar:nth-child(2){flex-wrap:wrap}
+.pesan .petak{position:relative;margin:0 -16px}.pesan .map{height:340px;border-radius:0;margin:0}
+.petunjuk{position:absolute;top:10px;left:50px;right:12px;z-index:500;background:var(--card);border-radius:30px;padding:9px 12px;font-size:.78rem;text-align:center;box-shadow:0 4px 14px #0002}
+.lok{position:absolute;right:12px;bottom:40px;z-index:500;width:46px;height:46px;border-radius:50%;padding:0;font-size:1.3rem}
+.lembar{position:relative;z-index:1;background:var(--bg);border-radius:26px 26px 0 0;margin:-24px -16px 0;padding:14px 16px}.lembar .rute{position:relative;margin:0;padding:6px 12px}
+.baris{display:flex;align-items:center;gap:10px}.baris+.baris{border-top:1px solid var(--line)}.lembar .rute input{border:0;margin:0;padding:18px 4px;background:none;min-width:0;text-overflow:ellipsis}
+.titik{width:18px;height:18px;flex:none;border-radius:50%;border:5px solid #12a454}.titik.b{border-color:var(--red)}
+.lembar .petakecil{width:46px;flex:none;padding:9px 0;background:var(--pink);border:0}.lembar .baris:first-child{padding-right:0}
+.tukar{position:absolute;right:66px;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;padding:0;color:var(--red);font-weight:800}
+.lembar .pakai{border:0;background:none;color:var(--red);font-weight:800;text-align:left}
+.lembar .ibox{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px;margin-top:8px;text-align:left;width:100%}
+.ibox .ik{width:40px;height:40px;flex:none;border-radius:50%;background:var(--pink);display:grid;place-items:center}.ibox .isi{flex:1;display:flex;flex-direction:column;min-width:0}.ibox .isi b{font-size:1.15rem}
+.lembar .ibox input{border:0;background:none;padding:0;margin:0;font-size:1.3rem;font-weight:800}.ibox.ada+button{display:none}.menu{display:grid;gap:6px;margin-top:6px}
+.lembar>.go{padding:17px;font-size:1.1rem;margin-top:12px}
+[hidden]{display:none!important}
+body:has(.pesan) header{display:none}body:has(.pesan) main{padding-top:0}.pesan .map{height:36vh;min-height:270px}.petunjuk{left:6%;right:5%;justify-content:center;display:flex;align-items:center;gap:8px;text-align:left;font-size:.74rem;white-space:nowrap}.petunjuk i{font-style:normal;background:var(--pink);border-radius:50%;width:28px;height:28px;display:grid;place-items:center;flex:none}
+.lok{color:#33415c;padding:11px;border:0;box-shadow:0 3px 12px #0003;bottom:46px}
+.cap{position:absolute;top:46px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#fff;color:#14204a;border-radius:20px;padding:3px 9px;font-weight:800;font-size:.75rem;box-shadow:0 2px 8px #0003}.cap i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
+.lembar{box-shadow:0 -6px 18px #0001}.lembar .ibox{padding:8px 14px}.lembar button.ibox,.lembar div.ibox{background:color-mix(in srgb,var(--line) 35%,var(--card))}.lembar .rute input{padding:14px 4px}.lembar .rute{border-radius:18px;border:1px solid var(--line)}.lembar .rute input{font-size:1.02rem}
+.titik{width:20px;height:20px;border-width:6px}.titik.b{border-radius:50% 50% 50% 0;transform:rotate(-45deg);width:18px;height:18px;margin:0 1px}
+.lembar .petakecil{width:44px;height:44px;padding:9px;color:var(--red);border-radius:12px}.tukar{right:68px;padding:11px;background:var(--card);box-shadow:0 2px 10px #0002}
+.lembar .pakai{display:flex;align-items:center;gap:12px;padding:8px 2px;color:var(--red)}.pakai b{flex:1}.pakai em,.ibox em{font-style:normal;color:var(--mute);font-size:1.4rem}
+.pakai .ik,.ibox .ik{width:38px;height:38px;flex:none;border-radius:50%;background:var(--pink);color:var(--red);padding:8px;display:block}
+.lembar button.ibox{color:var(--ink)}.ibox .isi b{font-size:1.25rem;font-weight:800}.ibox>b{flex:1;font-size:.95rem}.kanan{font-weight:800;font-size:.9rem;white-space:nowrap}
+.lembar>.go{background:linear-gradient(#ff3b41,#d90d18);color:#fff;border-radius:16px;box-shadow:0 8px 18px #e3141d55}.pilihan:not(.buka){display:none}
+nav button.fab[aria-pressed=true]{color:#fff}
 </style><link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#e3141d">
@@ -92,7 +117,7 @@ function button(text,fn,cls){const b=el("button",text,cls);b.onclick=()=>{b.disa
 function link(text,href){const a=el("a",text,"btn");a.href=href;a.target="_blank";a.rel="noopener";return a}
 function card(o){
 const c=el("div",null,"card"),d=o.d;
-c.append(el("b",T[d.type]?T[d.type][0]:"Pesanan"),el("div",rp(d.fare),"price"),el("div",L[d.status]||""),el("div","Jemput: "+nm(d.from)),el("div","Tujuan: "+nm(d.to)),el("div",Number(d.km)+" km, penumpang "+d.name,"mute"));
+c.append(el("b",T[d.type]?T[d.type][0]:"Pesanan"),el("div",rp(d.fare),"price"),el("div",d.pay=="saldo"?"👛 Non tunai (saldo), jangan tagih tunai":"💵 Tunai","mute"),el("div",L[d.status]||""),el("div","Jemput: "+nm(d.from)),el("div","Tujuan: "+nm(d.to)),el("div",Number(d.km)+" km, penumpang "+d.name,"mute"));
 if(d.driverName)c.append(el("div","Pengemudi "+d.driverName+", "+d.plate,"mute"));
 if(d.status!="selesai"&&d.status!="batal"){
 c.append(link("Lihat rute di Google Maps","https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent(place(d.from))+"&destination="+encodeURIComponent(place(d.to))));
@@ -127,9 +152,10 @@ function map(pts,tap){let turn=0;const d=el("div",null,"map");setTimeout(()=>{co
 const m=M.map(d).setView([-6.2,106.82],12),g=M.layerGroup();
 M.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap"}).addTo(m);g.addTo(m);
 d.draw=p=>{g.clearLayers();const q=p.filter(Boolean),n=++turn,A=q.find(x=>x.t=="Jemput"),B=q.find(x=>x.t=="Tujuan");
-if(A&&B)route(A.ll,B.ll).then(r=>{if(n!=turn||!d.isConnected)return;const line=M.geoJSON(r.geometry,{style:{color:"#e3141d",weight:5}}).addTo(g);if(!D)m.fitBounds(line.getBounds(),{padding:[40,40]})}).catch(()=>{});
+if(A&&B)route(A.ll,B.ll).then(r=>{if(n!=turn||!d.isConnected)return;const line=M.geoJSON(r.geometry,{style:{color:"#e3141d",weight:7}}).addTo(g);if(d.closest(".pesan"))M.geoJSON(r.geometry,{style:{color:"#fff",weight:2,dashArray:"7 7"}}).addTo(g);if(!D)m.fitBounds(line.getBounds(),{padding:[40,40]})}).catch(()=>{});
 if(D&&D.to)route(D.ll,D.to).then(r=>{if(n!=turn||!d.isConnected)return;const line=M.geoJSON(r.geometry,{style:{color:"#1a73e8",weight:5,dashArray:"8 8"}}).addTo(g);m.fitBounds(line.getBounds(),{padding:[40,40]})}).catch(()=>{});const D=q.find(x=>x.t=="Pengemudi");
-q.forEach(x=>x==D?M.marker(x.ll,{icon:M.divIcon({className:"",iconSize:[40,40],iconAnchor:[20,20],html:'<svg width="40" height="40" viewBox="0 0 40 40" style="transform:rotate('+turnTo(x.ll)+'deg)"><path d="M20 3L34 35L20 27L6 35Z" fill="#1a73e8" stroke="#fff" stroke-width="3"/></svg>'})}).addTo(g):M.circleMarker(x.ll,{radius:9,color:"#fff",weight:3,fillColor:x.c,fillOpacity:1}).bindTooltip(x.t,{permanent:true}).addTo(g));if(q.length==1)m.setView(q[0].ll,16);if(q.length>1)m.fitBounds(q.map(x=>x.ll),{padding:[40,40]})};
+const rapi=d.closest(".pesan");
+q.forEach(x=>rapi&&x!=D?M.marker(x.ll,{icon:M.divIcon({className:"",iconSize:[36,46],iconAnchor:[18,44],html:'<svg width="36" height="46" viewBox="0 0 36 46"><path d="M18 45C6 29 2 24 2 17a16 16 0 0132 0c0 7-4 12-16 28z" fill="'+x.c+'" stroke="#fff" stroke-width="2"/><circle cx="18" cy="17" r="6" fill="#fff"/></svg><span class="cap"><i style="background:'+x.c+'"></i>'+(x.t=="Jemput"?"Titik Jemput":"Tujuan")+"</span>"})}).addTo(g):x==D?M.marker(x.ll,{icon:M.divIcon({className:"",iconSize:[40,40],iconAnchor:[20,20],html:'<svg width="40" height="40" viewBox="0 0 40 40" style="transform:rotate('+turnTo(x.ll)+'deg)"><path d="M20 3L34 35L20 27L6 35Z" fill="#1a73e8" stroke="#fff" stroke-width="3"/></svg>'})}).addTo(g):M.circleMarker(x.ll,{radius:9,color:"#fff",weight:3,fillColor:x.c,fillOpacity:1}).bindTooltip(x.t,{permanent:true}).addTo(g));if(q.length==1)m.setView(q[0].ll,16);if(q.length>1)m.fitBounds(q.map(x=>x.ll),{padding:[40,40]})};
 d.draw(pts());if(tap)m.on("click",e=>{const p=e.latlng.wrap();tap(p.lat.toFixed(6)+","+p.lng.toFixed(6))})},0);return d}
 function track(o){const d=o.d,w=el("div"),c=card(o),st=el("div",null,"steps"),n=["diterima","jalan","selesai"].indexOf(d.status);
 ["Pesanan diterima",d.status=="jalan"?"Dalam perjalanan":"Menuju jemputan","Selesai"].forEach((t,i)=>st.append(el("div",t,i<=n?"on":"")));c.append(st);if(d.note)c.append(el("div","Catatan: "+d.note,"mute"));if(role=="P"&&d.dlat&&(d.status=="diterima"||d.status=="jalan"))c.append(link("📍 Lihat posisi pengemudi","https://www.google.com/maps/search/?api=1&query="+d.dlat+","+d.dlng));const goal=coord(d.status=="jalan"?d.to:d.from),moving=d.status=="diterima"||d.status=="jalan";
@@ -142,24 +168,29 @@ if(d.status=="diterima"&&d.arrived)c.prepend(el("b","✅ Pengemudi sudah tiba di
 if(role=="P"&&d.type!="makanan"&&(d.status=="mencari"||d.status=="diterima")){const p=el("div",null,"price");c.append(p);lajuPin(o.id).then(n=>{if(n)p.textContent="PIN: "+n},()=>{});c.append(el("div","Sebutkan PIN ini hanya setelah bertemu pengemudi dan platnya cocok.","mute"))}
 if(role=="D"&&d.status=="diterima")c.append(d.arrived?button(d.type=="makanan"?"Pesanan sudah dibeli, antar":"Masukkan PIN dan mulai",async()=>{let n=null;if(d.type!="makanan"){n=prompt("PIN 4 angka dari penumpang/pengirim:");if(!n)return}try{await set(o,{status:"jalan",pinTry:n})}catch(e){say("PIN salah atau pesanan berubah.")}},"go"):button("Saya sudah tiba",()=>set(o,{arrived:true}),"go"));
 if(role=="D"&&d.status=="jalan")c.append(button("Selesai",()=>set(o,{status:"selesai"}),"go"));return w}
+let bayar="tunai",dompetku=null;
+const garis=d=>'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';
+const G={peta:"M9 18l-6 3V8l3-1.500M9 18l6 3 6-3V8l-3 1.500M9 18v-7M15 21v-7M12 9c-5-4-2-7 0-7s5 3 0 7zM12 4.500v.100",sasar:"M12 5a7 7 0 100 14 7 7 0 000-14zM12 10a2 2 0 100 4 2 2 0 000-4zM12 1v4M12 19v4M1 12h4M19 12h4",jalan:"M8 3L4 21M16 3l4 18M12 4v3M12 11v3M12 18v3",dompet:"M4 6h14v3h2v11H4zM4 6v3h16M15 14h2",uang:"M3 6h18v12H3zM12 9a3 3 0 100 6 3 3 0 000-6z",tukar:"M8 20V4M4 8l4-4 4 4M16 4v16M12 16l4 4 4-4"};
 function form(){
-const w=el("div"),f=el("div",null,"card"),from=el("input"),to=el("input"),km=el("input"),list=el("div");
+const w=el("div"),f=el("div",null,"card"),from=el("input"),to=el("input"),km=el("input"),list=el("div",null,"pilihan");
 from.placeholder="Lokasi jemput";to.placeholder="Tujuan";km.placeholder="Perkiraan jarak (km)";km.type="number";km.min=1;km.max=200;
 for(const i of [from,to,km]){i.setAttribute("aria-label",i.placeholder);i.maxLength=120}
 const fare=k=>k=="motor"?Math.round((13000+2650*Math.max(0,(+km.value||0)-4))/100)*100:Math.round((T[k][1]+T[k][2]*(+km.value||0))/500)*500;
+const tarif=el("b","–"),jarakBox=el("div",null,"ibox"),payTxt=el("b"),jarakTxt=el("b","–"),payKet=el("span",null,"mute");
 const go=button("Pesan sekarang",async()=>{
 const name=$("nama").value.trim();
 if(!name)return say("Isi nama kamu di menu Profil dulu.");
 if(!from.value.trim()||!to.value.trim()||!(+km.value>0&&+km.value<=200))return say("Isi lokasi jemput, tujuan, dan jarak (1 sampai 200 km).");
 if(extra&&!note.value.trim())return say("Isi "+note.placeholder.toLowerCase()+".");
-if(!from.dataset.ll||!to.dataset.ll)return say("Pilih titik jemput dan tujuan di peta, atau tekan Hitung jarak dan tarif.");
-await col.add({note:extra?note.value.trim():null,uid:me,name,wa:$("wa").value,from:from.value.trim().slice(0,90)+(from.dataset.ll?" @"+from.dataset.ll:""),to:to.value.trim().slice(0,90)+(to.dataset.ll?" @"+to.dataset.ll:""),km:+km.value,type,fare:fare(type),status:"mencari",at:Date.now()})},"go");
-const paint=()=>{list.hidden=go.hidden=!(+km.value>0);go.textContent="Pesan sekarang"+(+km.value>0?" • "+rp(fare(type)):"");list.replaceChildren(...(type=="kirim"||type=="makanan"?[type]:["motor","mobil","xl"]).map(k=>{const b=el("button",null,"svc");const im=el("img"),x=el("div");im.src=T[k][4];im.alt="";x.append(el("strong",T[k][0]),el("small",T[k][3]));b.append(im,x,el("b",+km.value>0?rp(fare(k)):"Isi jarak"));b.setAttribute("aria-pressed",k==type);b.onclick=()=>{type=k;paint()};return b}))};
+if(!from.dataset.ll||!to.dataset.ll)return say("Pilih titik jemput dan tujuan di peta.");
+if(bayar=="saldo"){const x=await lajuDompet();if(x.saldo<fare(type))return say("Saldo Dompet tidak cukup. Top up di menu Dompet atau pilih Tunai.")}
+await col.add({pay:bayar,note:extra?note.value.trim():null,uid:me,name,wa:$("wa").value,from:from.value.trim().slice(0,90)+(from.dataset.ll?" @"+from.dataset.ll:""),to:to.value.trim().slice(0,90)+(to.dataset.ll?" @"+to.dataset.ll:""),km:+km.value,type,fare:fare(type),status:"mencari",at:Date.now()})},"go");
+const paint=()=>{go.hidden=!(+km.value>0);list.hidden=!(+km.value>0);go.textContent="Pesan Sekarang";tarif.textContent=+km.value>0?rp(fare(type)):"–";jarakTxt.textContent=+km.value>0?(+km.value).toLocaleString("id-ID")+" km":"–";jarakBox.classList.toggle("ada",+km.value>0);list.replaceChildren(...(type=="kirim"||type=="makanan"?[type]:["motor","mobil","xl"]).map(k=>{const b=el("button",null,"svc");const im=el("img"),x=el("div");im.src=T[k][4];im.alt="";x.append(el("strong",T[k][0]),el("small",T[k][3]));b.append(im,x,el("b",+km.value>0?rp(fare(k)):"Isi jarak"));b.setAttribute("aria-pressed",k==type);b.onclick=()=>{type=k;paint()};return b}))};
 km.oninput=paint;paint();const swap=el("button","⇅ Tukar jemput dan tujuan");swap.onclick=()=>{[from.value,to.value]=[to.value,from.value]};const gps=el("button","📍 Pakai lokasi saya");gps.onclick=()=>locate((a,b)=>{from.value=a+","+b},()=>say("Lokasi tidak bisa diambil. Nyalakan GPS dan izinkan akses lokasi."));const note=el("input"),extra=type=="kirim"||type=="makanan";note.maxLength=300;note.hidden=!extra;
 note.placeholder=type=="kirim"?"Isi paket, nama & nomor penerima":"Pesanan dan perkiraan harganya";note.setAttribute("aria-label",note.placeholder);
 if(type=="kirim"){from.placeholder="Alamat pengirim";to.placeholder="Alamat penerima"}if(type=="makanan"){from.placeholder="Nama/alamat warung";to.placeholder="Antar ke"}
 if(type=="makanan")f.append(el("p","Tarif di bawah hanya ongkos antar. Harga makanan dibayar tunai ke pengemudi sesuai struk.","mute"));
-f.append(from,gps,to,swap,note,km,list,el("p","💵 Bayar tunai ke pengemudi","mute"),go);const pts=()=>[pin(from.dataset.ll,"Jemput","#22252b"),pin(to.dataset.ll,"Tujuan","#e3141d")];
+f.append(from,gps,to,swap,note,km,list,el("p","💵 Bayar tunai ke pengemudi","mute"),go);const pts=()=>[pin(from.dataset.ll,"Jemput","#12a454"),pin(to.dataset.ll,"Tujuan","#e3141d")];
 let seq=0;
 km.readOnly=true;km.placeholder="Jarak (terisi otomatis)";
 const sync=async()=>{const a=coord(from.dataset.ll),b=coord(to.dataset.ll),n=++seq;
@@ -183,7 +214,24 @@ km.before(hitung);
 const pin1=el("button","📌 Pilih titik jemput di peta"),pin2=el("button","📌 Pilih tujuan di peta");
 for(const [b,i,n] of [[pin1,from,"Titik jemput"],[pin2,to,"Tujuan"]]){b.type="button";b.onclick=()=>pilihPeta(n,coord(i.dataset.ll)||coord(from.dataset.ll),v=>point(i,v));i.after(b)}
 gps.onclick=()=>locate((a,b)=>point(from,a+","+b),()=>say("Lokasi tidak bisa diambil. Nyalakan GPS dan izinkan akses lokasi."));
-w.append(mp,el("p","Ketuk peta: pertama titik jemput, lalu tujuan.","mute"),f);return w}
+w.className="pesan";
+const petunjuk=el("div",null,"petunjuk");petunjuk.innerHTML='<i>👆</i><span>Ketuk peta: pertama <b>titik jemput</b>, lalu <b>tujuan</b></span>';
+const petak=el("div",null,"petak"),lok=el("button",null,"lok");lok.setAttribute("aria-label","Pakai lokasi saya");lok.onclick=()=>gps.onclick();
+petak.append(mp,petunjuk,lok);
+const rute=el("div",null,"card rute"),r1=el("div",null,"baris"),r2=el("div",null,"baris");
+for(const b of [pin1,pin2]){b.setAttribute("aria-label",b.textContent);b.innerHTML=garis(G.peta);b.className="petakecil"}
+r1.append(el("span",null,"titik a"),from,pin1);r2.append(el("span",null,"titik b"),to,pin2);
+lok.innerHTML=garis(G.sasar);swap.innerHTML=garis(G.tukar);swap.className="tukar";swap.setAttribute("aria-label","Tukar jemput dan tujuan");rute.append(r1,r2,swap);
+gps.innerHTML='<span class="ik">'+garis(G.sasar)+'</span><b>Pakai lokasi saya</b><em>›</em>';gps.className="pakai";
+const jt=el("div",null,"isi");km.hidden=true;jt.append(el("span","Jarak","mute"),jarakTxt,km);const ik=d=>{const e=el("span",null,"ik");e.innerHTML=garis(d);return e};jarakBox.append(ik(G.jalan),jt);
+const tb=el("button",null,"ibox"),tt=el("div",null,"isi");tt.append(el("span","Estimasi Tarif","mute"),tarif);tb.append(ik(G.dompet),tt);list.hidden=true;let buka=false;tb.onclick=()=>{buka=!buka;list.classList.toggle("buka",buka)};
+const pay=el("button",null,"ibox"),menu=el("div",null,"menu");menu.hidden=true;
+const pt=el("div",null,"isi");pt.append(payTxt,payKet);const kanan=el("span",null,"kanan");pay.append(ik(G.uang),payTxt,kanan,el("em","›"));pay.onclick=()=>{menu.hidden=!menu.hidden};
+const gambar=()=>{payTxt.textContent=bayar=="tunai"?"Bayar tunai ke pengemudi":"Bayar pakai Saldo Dompet";kanan.textContent=bayar=="tunai"?"Tunai":dompetku==null?"Non tunai":"Saldo "+rp(dompetku)};
+for(const [k,t] of [["tunai","💵 Tunai"],["saldo","👛 Saldo Dompet (non tunai)"]]){const b=el("button",t);b.onclick=()=>{bayar=k;menu.hidden=true;gambar()};menu.append(b)}
+gambar();if(window.lajuDompet)lajuDompet().then(x=>{dompetku=x.saldo;gambar()},()=>{});
+const cat=f.querySelector("p.mute");f.replaceChildren(rute,gps,...(type=="makanan"&&cat?[cat]:[]),note,jarakBox,tb,list,pay,menu,go);f.className="lembar";
+w.append(petak,f);return w}
 function home(){const w=el("div"),t=el("div",null,"tiles"),b=el("div",null,"banner"),img=el("img");
 for(const [i,n,sub,k] of [["motor","Ride","Motor","motor"],["car","Car","Mobil","mobil"],["box","Kirim","Paket","kirim"],["food","Food","Makanan","makanan"]]){const x=el("button");const g=el("img");g.src=TILE[i];g.alt="";x.append(g,n,el("small",sub));x.onclick=()=>{if(!k)return say(n+" segera hadir.");type=k;go("pesan")};t.append(x)}
 img.src=RIDER;img.alt="";b.append(el("b","Naik motor hemat, aman & nyaman"),img);
@@ -209,7 +257,7 @@ const aktif=el("button","🔔 Aktifkan bunyi & notifikasi","go");
 aktif.onclick=async()=>{const A=window.AudioContext||window.webkitAudioContext;if(A)audio=audio||new A();
 if(window.Notification)await Notification.requestPermission();
 ring(window.Notification&&Notification.permission=="granted"?"Bunyi dan notifikasi aktif":"Bunyi aktif, notifikasi tidak diizinkan")};
-$("akun").append(aktif,el("p","Versi Laju: 3.2","mute"));
+$("akun").append(aktif,el("p","Versi Laju: 3.5","mute"));
 let lock=null,locking=false;
 const awake=async()=>{if(!navigator.wakeLock)return;
 try{if(role=="D"&&!document.hidden){if(!lock&&!locking){locking=true;lock=await navigator.wakeLock.request("screen");lock.addEventListener("release",()=>{lock=null})}}else if(lock){await lock.release()}}catch(e){}locking=false};
@@ -222,26 +270,26 @@ function panelTopup(email,ulang){const p=el("div",null,"info"),pilih=el("div",nu
 for(const n of [20000,50000,100000]){const b=tombol(n/1000+" rb","pil",()=>{isiSaldo.n=n;ulang()});b.style.flex="1";b.setAttribute("aria-pressed",n==isiSaldo.n);if(n==isiSaldo.n)b.style.borderColor="var(--red)";pilih.append(b)}
 const salin=(t,v)=>tombol(t,"pil",async()=>{try{await navigator.clipboard.writeText(v);say("Disalin: "+v)}catch(e){say("Tidak bisa menyalin. Salin manual: "+v)}});
 const wa=el("a","Kirim bukti ke WhatsApp admin","btn go");wa.target="_blank";wa.rel="noopener";
-wa.href="https://wa.me/6285810890753?text="+encodeURIComponent("Halo admin Laju, saya sudah top up.\nEmail driver: "+email+"\nJumlah: "+rp(jumlah)+"\nBukti transfer saya lampirkan.");
+wa.href="https://wa.me/6285810890753?text="+encodeURIComponent("Halo admin Laju, saya sudah top up.\nEmail akun: "+email+"\nJumlah: "+rp(jumlah)+"\nBukti transfer saya lampirkan.");
 p.append(el("div","Pilih nominal"),pilih,el("div","SeaBank a.n. Dwi Febri Wijayanti"),baris(el("b",rek,"grow"),salin("Salin",rek)),
 el("div","Transfer tepat sejumlah"),baris(el("b",rp(jumlah),"besar grow"),salin("Salin",String(jumlah))),
 el("div","Angka belakang adalah kode unik dan ikut masuk ke saldo. Saldo bertambah setelah dicek admin."),wa);return p}
-function kartuSaldo(){const c=el("div",null,"card dsaldo");
+function kartuSaldo(){if(saldo&&saldo.peran!=role)saldo=null;const c=el("div",null,"card dsaldo");
 const isi=x=>{const top=x.log.find(l=>l.amount>0);
-c.replaceChildren(baris(ico(IC.wallet),el("span","Saldo potongan","mute grow"),tombol("Riwayat ›","pil",()=>{semuaLog=!semuaLog;isi(x)})),
+c.replaceChildren(baris(ico(IC.wallet),el("span",role=="P"?"Saldo Dompet":"Saldo potongan","mute grow"),tombol("Riwayat ›","pil",()=>{semuaLog=!semuaLog;isi(x)})),
 baris(el("b",rp(x.saldo),"besar grow"),...(top?[el("span","↗ +"+rp(top.amount),"hijau")]:[])),
-baris(el("span","ⓘ"),el("span",x.saldo<3000?"Saldo di bawah Rp3.000, tawaran dihentikan. Top up ke admin.":"Top up: transfer ke admin, lalu kirim bukti transfer.","grow"),tombol("Top Up ⊕","topup",()=>{isiSaldo=isiSaldo?null:{n:50000,kode:1+Math.floor(Math.random()*99)};isi(x)})));
+baris(el("span","ⓘ"),el("span",role=="D"&&x.saldo<3000?"Saldo di bawah Rp3.000, tawaran dihentikan. Top up ke admin.":"Top up: transfer ke admin, lalu kirim bukti transfer.","grow"),tombol("Top Up ⊕","topup",()=>{isiSaldo=isiSaldo?null:{n:50000,kode:1+Math.floor(Math.random()*99)};isi(x)})));
 c.children[2].classList.add("info");
 if(isiSaldo)c.append(panelTopup(x.email,()=>isi(x)));
 for(const l of x.log.slice(0,semuaLog?20:3)){const plus=l.amount>0,r=baris(ico(plus?"M4 17l6-6 4 4 6-7M15 8h5v5":"M12 4v15M6 13l6 6 6-6",plus?"naik":"bulat"),el("span",new Date(l.created).toLocaleDateString("id-ID")+" · "+l.note,"grow"),el("b",(plus?"+":"-")+rp(Math.abs(l.amount)),plus?"teksh":""));r.classList.add("garis");c.append(r)}};
 if(saldo)isi(saldo);else c.append(el("div","Memuat saldo…","mute"));
-lajuSaldo().then(x=>{saldo=x;isi(x)},()=>{if(!saldo)c.replaceChildren(el("div","Saldo belum bisa dimuat.","mute"))});return c}
+(role=="P"?lajuDompet():lajuSaldo()).then(x=>{saldo=x;isi(x)},()=>{if(!saldo)c.replaceChildren(el("div","Saldo belum bisa dimuat.","mute"))});return c}
 function dompet(){const w=el("div"),done=(orders||[]).filter(o=>o.d.status=="selesai"&&(role=="P"?o.d.uid==me:o.d.driver==me));
 const ulang=()=>w.replaceWith(dompet());
-if(role=="D"&&window.lajuSaldo)w.append(kartuSaldo());
+if(window.lajuSaldo)w.append(kartuSaldo());
 const total=done.reduce((a,o)=>a+o.d.fare,0),t=el("div",null,"card"),bar=el("div",null,"prog"),isi=el("i");
 isi.style.width=Math.min(done.length,100)+"%";bar.append(isi);
-t.append(baris(ico("M3 7h18v10H3zM12 10a2 2 0 100 4 2 2 0 000-4z","naik"),el("span",role=="P"?"Total pengeluaran tunai":"Total pendapatan tunai","mute grow"),tombol("Lihat detail ›","pil gelap",()=>{detail=!detail;ulang()})),
+t.append(baris(ico("M3 7h18v10H3zM12 10a2 2 0 100 4 2 2 0 000-4z","naik"),el("span",role=="P"?"Total pengeluaran":"Total pendapatan","mute grow"),tombol("Lihat detail ›","pil gelap",()=>{detail=!detail;ulang()})),
 el("b",rp(total),"besar"),el("div",done.length+" perjalanan selesai (dari 100 pesanan terakhir)","mute"),baris(bar,el("span",done.length+" / 100","mute")));
 if(detail)t.append(el("div","Rata-rata per perjalanan: "+rp(done.length?Math.round(total/done.length):0),"mute"),...(role=="D"?[el("div","Total potongan: "+rp(done.reduce((a,o)=>a+(o.d.fee||0),0)),"mute")]:[]));
 w.append(t,baris(el("h2","Riwayat perjalanan","grow"),tombol(semuaTrip?"Ringkas":"Lihat semua","link",()=>{semuaTrip=!semuaTrip;ulang()})));
@@ -272,7 +320,7 @@ const now=await col.doc(o.id).get();
 if(now.data().status!="mencari")return say("Pesanan sudah diambil atau dibatalkan.");
 await set(o,{status:"diterima",driver:me,driverName:name,driverWa:$("wa").value,plate})},"go"),button("Tolak",async()=>{no[o.id]=1;render()}));out.push(c)}
 v.replaceChildren(...out)}
-function go(p){page=p;shown="";say("");document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p==p));render();scrollTo(0,0)}
+function go(p){page=p;const fp=document.querySelector("nav .fab path");if(fp)fp.setAttribute("d",p=="pesan"?IC.motor:IC.send);shown="";say("");document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p==p));render();scrollTo(0,0)}
 document.querySelectorAll("nav button").forEach(b=>{b.prepend(ic(b.dataset.i));b.onclick=()=>b.dataset.p=="pesan"?(type="motor",go("pesan")):b.dataset.p?go(b.dataset.p):say("Dompet segera hadir. Saat ini bayar tunai.")});
 $("role").onclick=()=>{role=role=="P"?"D":"P";try{localStorage.setItem("laju-mode",role)}catch(e){}go("home");beat()};
 hello();render();
