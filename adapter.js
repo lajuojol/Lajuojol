@@ -4,7 +4,7 @@
   let refresh = () => {};
   const ok = r => { if (r.error) throw r.error; return r.data; };
   const FIELDS = ["nama", "wa", "plat"];
-  function login() {
+  function login(pesan) {
     return new Promise(done => {
       const box = document.createElement("div");
       box.style.cssText = "position:fixed;inset:0;z-index:2000;background:var(--bg);overflow:auto;padding:48px 20px";
@@ -39,13 +39,40 @@
       kembali.style.marginTop = "8px";
       kembali.onclick = () => { isian.hidden = jenisBox.hidden = true; masuk.hidden = false; daftar.textContent = "Daftar akun baru"; info.textContent = ""; };
       daftar.after(kembali);
+      const nanti = document.createElement("button");
+      nanti.textContent = "Nanti saja";
+      nanti.style.marginTop = "8px";
+      nanti.onclick = () => { box.remove(); done(null); };
+      kembali.after(nanti);
       document.body.append(box);
+      if (pesan) { daftar.onclick(); jenisBox.value = "penumpang"; jenisBox.hidden = true; f("plat").hidden = true; box.querySelector("h2").textContent = "Daftar akun penumpang"; }
     });
   }
   async function uid() {
     let { session } = ok(await sb.auth.getSession());
     if (session && session.user.is_anonymous) { await sb.auth.signOut(); session = null; }
-    if (!session) session = await login();
+    if (!session) { tamu(); return ""; }
+    return siapkan(session);
+  }
+  function tamu() {
+    document.getElementById("role").hidden = true;
+    document.getElementById("plat").hidden = true;
+    try { localStorage.removeItem("laju-mode"); } catch (e) {}
+    const b = document.createElement("button");
+    b.id = "masukTamu"; b.className = "go"; b.textContent = "Masuk / Daftar";
+    b.onclick = async () => { if (await login()) location.reload(); };
+    document.getElementById("akun").append(b);
+  }
+  // dipanggil saat tamu menekan Pesan
+  window.lajuMasuk = async () => {
+    const session = await login(true);
+    if (!session) return "";
+    document.getElementById("masukTamu")?.remove();
+    const id = await siapkan(session);
+    refresh();
+    return id;
+  };
+  async function siapkan(session) {
     const saved = session.user.user_metadata || {};
     for (const id of FIELDS) {
       const input = document.getElementById(id);
@@ -109,7 +136,8 @@
       let last = "", gagal = 0;
       refresh = async () => {
         try {
-          const rows = ok(await sb.from("orders").select("*").order("at", { ascending: false }).limit(n));
+          const masukSudah = (await sb.auth.getSession()).data.session;
+          const rows = !masukSudah ? [] : ok(await sb.from("orders").select("*").order("at", { ascending: false }).limit(n));
           const now = JSON.stringify(rows);
           gagal = 0;
           if (now === last) return;

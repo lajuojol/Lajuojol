@@ -177,6 +177,7 @@ for(const i of [from,to,km]){i.setAttribute("aria-label",i.placeholder);i.maxLen
 const fare=k=>k=="motor"?Math.round((13000+2650*Math.max(0,(+km.value||0)-4))/100)*100:Math.round((T[k][1]+T[k][2]*(+km.value||0))/500)*500;
 const tarif=el("b","–"),jarakBox=el("div",null,"ibox"),payTxt=el("b"),jarakTxt=el("b","–"),payKet=el("span",null,"mute");
 const go=button("Pesan sekarang",async()=>{
+if(!me&&window.lajuMasuk){me=await lajuMasuk();if(me)say("Akun siap. Tekan Pesan Sekarang sekali lagi.");return}
 const name=$("nama").value.trim();
 if(!name)return say("Isi nama kamu di menu Profil dulu.");
 if(!from.value.trim()||!to.value.trim()||!(+km.value>0&&+km.value<=200))return say("Isi lokasi jemput, tujuan, dan jarak (1 sampai 200 km).");
@@ -256,7 +257,7 @@ const aktif=el("button","🔔 Aktifkan bunyi & notifikasi","go");
 aktif.onclick=async()=>{const A=window.AudioContext||window.webkitAudioContext;if(A)audio=audio||new A();
 if(window.Notification)await Notification.requestPermission();
 ring(window.Notification&&Notification.permission=="granted"?"Bunyi dan notifikasi aktif":"Bunyi aktif, notifikasi tidak diizinkan")};
-$("akun").append(aktif,el("p","Versi Laju: 3.7","mute"));
+$("akun").append(aktif,el("p","Versi Laju: 3.9","mute"));
 let lock=null,locking=false;
 const awake=async()=>{if(!navigator.wakeLock)return;
 try{if(role=="D"&&!document.hidden){if(!lock&&!locking){locking=true;lock=await navigator.wakeLock.request("screen");lock.addEventListener("release",()=>{lock=null})}}else if(lock){await lock.release()}}catch(e){}locking=false};
@@ -285,7 +286,7 @@ if(saldo)isi(saldo);else c.append(el("div","Memuat saldo…","mute"));
 (role=="P"?lajuDompet():lajuSaldo()).then(x=>{saldo=x;isi(x)},()=>{if(!saldo)c.replaceChildren(el("div","Saldo belum bisa dimuat.","mute"))});return c}
 function dompet(){const w=el("div"),done=(orders||[]).filter(o=>o.d.status=="selesai"&&(role=="P"?o.d.uid==me:o.d.driver==me));
 const ulang=()=>w.replaceWith(dompet());
-if(window.lajuSaldo)w.append(kartuSaldo());
+if(window.lajuSaldo&&me)w.append(kartuSaldo());
 const total=done.reduce((a,o)=>a+o.d.fare,0),t=el("div",null,"card"),bar=el("div",null,"prog"),isi=el("i");
 isi.style.width=Math.min(done.length,100)+"%";bar.append(isi);
 t.append(baris(ico("M3 7h18v10H3zM12 10a2 2 0 100 4 2 2 0 000-4z","naik"),el("span",role=="P"?"Total pengeluaran":"Total pendapatan","mute grow"),tombol("Lihat detail ›","pil gelap",()=>{detail=!detail;ulang()})),
