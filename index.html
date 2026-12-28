@@ -194,10 +194,12 @@ f.append(from,gps,to,swap,note,km,list,el("p","💵 Bayar tunai ke pengemudi","m
 let seq=0;
 km.readOnly=true;km.placeholder="Jarak (terisi otomatis)";
 const sync=async()=>{const a=coord(from.dataset.ll),b=coord(to.dataset.ll),n=++seq;
-km.value=a&&b?Math.max(1,Math.round(dist(a,b)*13)/10):"";paint();
+km.value="";paint();
 try{if(mp.draw)mp.draw(pts())}catch(e){console.error(e)}
 if(!a||!b)return;
-try{const r=await route(a,b);if(n==seq){km.value=Math.max(1,Math.round(Math.max(r.distance/1000,dist(a,b)*1.15)*10)/10);paint()}}catch(e){}};
+say("Menghitung rute…");
+for(let coba=0;coba<3;coba++){try{const r=await route(a,b);if(n==seq){km.value=Math.max(1,Math.round(r.distance/100)/10);paint();say("")}return}catch(e){await new Promise(z=>setTimeout(z,1500));if(n!=seq)return}}
+say("Rute gagal dihitung. Periksa internet, lalu pilih ulang titiknya.")};
 const point=async(i,ll)=>{i.dataset.ll=ll;i.value="Mencari nama tempat…";sync();const[a,b]=ll.split(",");let name="Titik di peta";
 try{const r=await getJson(OSM+"reverse?format=jsonv2&accept-language=id&lat="+a+"&lon="+b);if(r.display_name)name=r.display_name.split(", ").slice(0,3).join(", ")}catch(e){}
 if(i.dataset.ll==ll)i.value=name.slice(0,90)};
@@ -257,7 +259,7 @@ const aktif=el("button","🔔 Aktifkan bunyi & notifikasi","go");
 aktif.onclick=async()=>{const A=window.AudioContext||window.webkitAudioContext;if(A)audio=audio||new A();
 if(window.Notification)await Notification.requestPermission();
 ring(window.Notification&&Notification.permission=="granted"?"Bunyi dan notifikasi aktif":"Bunyi aktif, notifikasi tidak diizinkan")};
-$("akun").append(aktif,el("p","Versi Laju: 3.9","mute"));
+$("akun").append(aktif,el("p","Versi Laju: 4.0","mute"));
 let lock=null,locking=false;
 const awake=async()=>{if(!navigator.wakeLock)return;
 try{if(role=="D"&&!document.hidden){if(!lock&&!locking){locking=true;lock=await navigator.wakeLock.request("screen");lock.addEventListener("release",()=>{lock=null})}}else if(lock){await lock.release()}}catch(e){}locking=false};
