@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "456638391053",
+    "project_id": "pasar-tetangga-webview",
+    "storage_bucket": "pasar-tetangga-webview.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:456638391053:android:e4a35d7d3a55c108b0c644",
+        "android_client_info": {
+          "package_name": "id.laju.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAqkKMzTSdmWrKEQh06URnd3nbPMBhGvVw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:456638391053:android:68e483d2a9426040b0c644",
+        "android_client_info": {
+          "package_name": "id.pasartetangga.webview"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAqkKMzTSdmWrKEQh06URnd3nbPMBhGvVw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
