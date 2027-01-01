@@ -1,0 +1,43 @@
+name: Build APK Laju
+on: workflow_dispatch
+env:
+  APP_URL: https://lajuojolapp.grimusc8no6.workers.dev   # alamat tempat Laju terbuka
+  APP_ID: id.laju.app                    # harus sama dengan di Firebase
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/cache@v4
+        with: { path: ~/.android/debug.keystore, key: laju-debug-key }
+      - name: Buat proyek Android
+        run: |
+          grep -q "\"$APP_ID\"" google-services.json || { echo "google-services.json tidak ada atau Package ID beda"; exit 1; }
+          mkdir build && cd build && mkdir www && echo '<p>Laju</p>' > www/index.html
+          npm init -y >/dev/null
+          npm i @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/push-notifications@7
+          HOST=$(echo "$APP_URL" | cut -d/ -f3)
+          cat > capacitor.config.json <<JSON
+          {"appId":"$APP_ID","appName":"Laju","webDir":"www",
+           "server":{"url":"$APP_URL","allowNavigation":["$HOST"]},
+           "plugins":{"PushNotifications":{"presentationOptions":["badge","sound","alert"]}}}
+          JSON
+          npx cap add android
+          cp ../google-services.json android/app/
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's|</manifest>|<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/><uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/></manifest>|' $M
+          R=android/app/src/main/res
+          rm -rf $R/mipmap-anydpi-v26
+          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            for f in ic_launcher ic_launcher_round ic_launcher_foreground; do
+              convert ../icon-512.png -resize ${d#*:}x${d#*:} $R/mipmap-${d%:*}/$f.png
+            done
+          done
+      - name: Build
+        run: cd build/android && chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: laju-apk, path: build/android/app/build/outputs/apk/debug/app-debug.apk }
