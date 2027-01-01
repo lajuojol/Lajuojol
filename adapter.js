@@ -72,7 +72,18 @@
     refresh();
     return id;
   };
+  // notifikasi FCM, hanya aktif di aplikasi Android
+  async function daftarPush() {
+    const P = window.Capacitor?.Plugins?.PushNotifications;
+    if (!P) return;
+    try {
+      await P.createChannel({ id: "pesanan", name: "Pesanan", importance: 5, vibration: true });
+      await P.addListener("registration", t => sb.rpc("simpan_token", { t: t.value }).then(() => {}));
+      if ((await P.requestPermissions()).receive === "granted") await P.register();
+    } catch (e) { console.error(e); }
+  }
   async function siapkan(session) {
+    daftarPush();
     const saved = session.user.user_metadata || {};
     for (const id of FIELDS) {
       const input = document.getElementById(id);
